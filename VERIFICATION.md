@@ -1,4 +1,37 @@
-# Verification, 18 November 2026
+# Verification, 24 November 2026
+
+Extension of the lab with Practical 06 (Transport & the Web), matching Lecture 6 (Pillar II,
+week 2): 7 chapters, 25 exercises (17 in the browser Linux, 8 on paper or on the student's own
+laptop), 7 quizzes, cheat sheet (`cheatsheet/transport-web.html` and
+`06_Transport_Web_Cheat_Sheet_ITS4DH.pdf`). No engine changes; Practicals 01 to 05 are unchanged.
+New course files (byte copies in `data/practical-06` and `docs/assets/fixtures/p06`): `capture`
+(TCP and UDP packets with flags, seq and ack), `sniff` (readable TCP payload) and `portal.lua`
+(the practice patient portal). Browser test change: the Restart Linux check ignores dot folders in
+the home folder, which `ls` does not list (Practical 06 copies `.course/` and its boot removes it).
+
+## Practical 06, automated results
+
+| Check | Result |
+|---|---|
+| `python3 scripts/check.py` | PASS: `capture`, `sniff`, `portal.lua` byte-identical in `data/practical-06` and `docs/assets/fixtures/p06`; six ready sessions |
+| `node scripts/test_learning.cjs` (as a normal user) | PASS, all sections: structure of 6 sessions; Practical 06: 7 chapters, 25 exercises, Learn texts within 25 to 85 words, 52 answers through the page's `verify()` with the expected feedback; standard ports recomputed with the URL parser, handshake numbers, TCP segment numbers and the duplicate ACKs (byte-by-byte receiver simulation) and the status-code classes recomputed independently |
+| `mkdocs build --strict`, `scripts/check_site.py` | PASS: 8 pages, 54 local links and assets under `/its4dh-practicals/` |
+| `ONLY=practical-06 node scripts/test_course_browser.cjs` | ALL PASS: 17 example outputs reproduced in the browser Linux (captures with numbers masked); 17 shell exercises with 48 wrong, 33 alternative and all model solutions; 8 report steps with 37 wrong and 15 correct answers; 7 quizzes; progress 32 of 32 after reload, completion page, 390/768 px layout, keyboard, Restart Linux |
+| Full browser test, all six sessions | ALL PASS, 200 checks |
+| Mutation check | A wrong final ACK (4000 instead of 4001) in `practical-06.js` fails test_learning |
+
+Measured in the browser Linux while designing: the loopback accepts the extra address 192.0.2.80,
+and with `ip route replace local 192.0.2.80 dev lo table local src 192.168.1.10` connections to it
+carry the laptop's eth0 address as source. `socat` (1.8, no OpenSSL) serves TCP with `fork` and
+`EXEC`; curl 8.7.1 speaks only http, ftp and file (no HTTPS) and was built without its cookie
+engine (`-b` sends nothing, `-H 'Cookie: …'` works); there is no `openssl`, `iptables` or `tc`, so
+TLS and packet loss cannot be shown in the VM. `tcping` exits with status 1 for a closed port, so the
+port-knocking exercise asks for an open port and shows the closed HTTPS port in the example. After
+`capture tcping`, the client sends FIN at once and answers the late server greeting with RST; the
+order of the closing FIN packets of a curl request varies between runs, so examples show only the
+handshake (`| head -n 3`) and the exercises check for the packets that must appear.
+
+# Previous verification, 18 November 2026
 
 Extension of the lab with Practical 05 (Networks & the Internet), matching Lecture 5 (Pillar II,
 week 1): 6 chapters, 22 exercises (13 in the browser Linux, 9 on paper or on the student's own

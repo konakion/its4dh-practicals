@@ -1,0 +1,67 @@
+#!/bin/sh
+# sniff COMMAND ...   Course program of ITS4DH Practical 06.
+# Shows what an eavesdropper on the network would read: runs COMMAND, records the TCP
+# packets meanwhile, and prints the content (payload) of every packet that carries data,
+# as text. Unreadable bytes are shown as dots. COMMAND is stopped after 3 seconds.
+if [ $# -eq 0 ]; then
+  echo 'usage: sniff COMMAND ...    for example: sniff curl -s http://portal.example.org/' >&2
+  exit 2
+fi
+out=/tmp/sniff.$$
+tcpdump -l -n -t -x -i any -c 60 tcp >"$out" 2>"$out.log" &
+pid=$!
+i=0
+while ! grep -q listening "$out.log" 2>/dev/null && [ $i -lt 80 ]; do sleep 0.1; i=$((i+1)); done
+sleep 0.3
+"$@" >/dev/null 2>&1 &
+cmd=$!
+( sleep 3; kill "$cmd" 2>/dev/null ) &
+guard=$!
+wait "$cmd" 2>/dev/null
+kill "$guard" 2>/dev/null
+n=0; last=-1
+while [ $n -lt 15 ]; do
+  size=$(wc -c < "$out")
+  [ "$size" -gt 0 ] && [ "$size" = "$last" ] && break
+  last=$size; sleep 0.2; n=$((n+1))
+done
+kill "$pid" 2>/dev/null
+wait "$pid" 2>/dev/null
+lua - "$out" <<'LUA'
+local pkts, cur = {}, nil
+for line in io.lines(arg[1]) do
+  if line:match("^%S") then
+    cur = { head = line, hex = {} }; pkts[#pkts + 1] = cur
+  elseif cur then
+    local h = line:match("^%s+0x%x+:%s+(.*)$")
+    if h then for w in h:gmatch("%x%x%x?%x?") do cur.hex[#cur.hex + 1] = w end end
+  end
+end
+for _, p in ipairs(pkts) do
+  local bytes = {}
+  for _, w in ipairs(p.hex) do
+    bytes[#bytes + 1] = tonumber(w:sub(1, 2), 16)
+    if #w == 4 then bytes[#bytes + 1] = tonumber(w:sub(3, 4), 16) end
+  end
+  if #bytes > 20 then
+    local ihl = (bytes[1] % 16) * 4
+    local doff = math.floor(bytes[ihl + 13] / 16) * 4
+    local data = {}
+    for i = ihl + doff + 1, #bytes do data[#data + 1] = bytes[i] end
+    if #data > 0 then
+      local src, dst = p.head:match("(%d+%.%d+%.%d+%.%d+%.%d+) > (%d+%.%d+%.%d+%.%d+%.%d+)")
+      src = src:gsub("%.(%d+)$", ":%1"); dst = dst:gsub("%.(%d+)$", ":%1")
+      local txt = {}
+      for _, b in ipairs(data) do
+        if b == 10 then txt[#txt + 1] = "\n" elseif b == 13 then
+        elseif b >= 32 and b < 127 then txt[#txt + 1] = string.char(b) else txt[#txt + 1] = "." end
+      end
+      local s = table.concat(txt):gsub("\n+$", "")
+      print(("--- %s > %s  (%d bytes)"):format(src, dst, #data))
+      print(s)
+    end
+  end
+end
+LUA
+rm -f "$out" "$out.log"
+exit 0

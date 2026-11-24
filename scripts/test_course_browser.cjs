@@ -369,7 +369,7 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
     await page.click('text=Restart Linux with fresh files');
     await page.waitForFunction(() => window.practicalLinux.state === 'ready');
     r = await page.evaluate(() => window.practicalLinux.exec('ls ~; pidof monitor analyse | wc -w'));
-    const homeDirs = [...new Set(C.files.map(f => f.path.split('/')[0]))].sort().join('\n');
+    const homeDirs = [...new Set(C.files.map(f => f.path.split('/')[0]))].filter(d => !d.startsWith('.')).sort().join('\n'); // ls hides dot folders
     assert.equal(norm(r.stdout), homeDirs + '\n0');
     assert.match(await page.locator('.overall-text').innerText(), new RegExp(`^${total} of ${total}`));
     ok(`${sess.slug}: Restart Linux restores fresh files, stops all programs and keeps progress`);

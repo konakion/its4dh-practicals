@@ -20,4 +20,5 @@ nav:
   - "Practical 03: IPC & scheduling": practical-03.md
   - "Practical 04: Memory & file systems": practical-04.md
   - "Practical 05: Networks & the Internet": practical-05.md
+  - "Practical 06: Transport & the Web": practical-06.md
   - About: about.md

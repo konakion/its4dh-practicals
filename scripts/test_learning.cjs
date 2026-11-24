@@ -441,4 +441,56 @@ if (READY.some(s => s.slug === 'practical-05')) {
   assert.equal(follow(0, Object.assign({}, T, { R2: ['R4', 'R4'] })), CASES['routing/broken'].model.path);
   console.log(`PASS 7 practical-05: ${answers} answers through the page's verify() (wrong answers explained); private ranges, direct/gateway, packet count and both routing paths recomputed`);
 }
+// ---------------------------------------------------------------- 8. Practical 06: answers worked out by hand
+if (READY.some(s => s.slug === 'practical-06')) {
+  const CASES = require('./cases/practical-06.cjs');
+  const window = load('practical-06');
+  const { parseResult, parseNumber } = window.ITS4DH;
+  const C = window.PRACTICAL;
+  const ctx = { saved: id => (CASES.saved || {})[id] || null, parse: parseResult, number: parseNumber };
+  let answers = 0;
+  for (const ch of C.chapters) for (const st of ch.steps) {
+    if (st.mode !== 'report') continue;
+    const id = `${ch.id}/${st.id}`, cases = CASES[id];
+    for (const [v, re] of cases.wrong) {
+      const r = st.verify(v, ctx);
+      assert(!r.ok, `${id}: wrong answer accepted: ${JSON.stringify(v)}`);
+      assert.match(r.msg, re, `${id}: feedback for ${JSON.stringify(v)}`);
+      answers++;
+    }
+    for (const v of cases.alts.concat([cases.model])) {
+      const r = st.verify(v, ctx);
+      assert(r.ok, `${id}: correct answer rejected: ${JSON.stringify(v)}: ${r.msg}`);
+      answers++;
+    }
+  }
+  // standard ports from the URL scheme, recomputed with the WHATWG URL parser
+  const port = u => { const x = new URL(u); return Number(x.port || { 'http:': 80, 'https:': 443 }[x.protocol]); };
+  const urls = CASES['ports/urls'].model;
+  assert.equal(port('https://portal.example.org/patients'), Number(urls.https));
+  assert.equal(port('http://lab.example.org:8080/results'), Number(urls.lab));
+  assert.equal(port('http://portal.example.org/'), Number(urls.http));
+  // the handshake numbers of the example: ack = seq + 1 in both directions
+  const hs = CASES['handshake/numbers'].model;
+  assert.equal(Number(hs.sack), Number(hs.syn) + 1);
+  assert.equal(Number(hs.ack), Number(hs.sseq) + 1);
+  // TCP byte numbering: 4,000 bytes in 1,000-byte segments from seq 1, simulated byte by byte
+  const segs = []; for (let b = 1; b <= 4000; b += 1000) segs.push(b);
+  assert.equal(segs.join(' '), CASES['reliable/segments'].model.seqs);
+  assert.equal(String(4000 + 1), CASES['reliable/segments'].model.ack);
+  // receiver with a gap: cumulative ACK = first byte not yet received
+  const got = new Set();
+  const ackAfter = seq => { for (let b = seq; b < seq + 1000; b++) got.add(b); let n = 1; while (got.has(n)) n++; return n; };
+  const acks = [1, 2001, 3001].map(ackAfter);
+  assert.equal(acks.join(' '), CASES['reliable/loss'].model.acks);
+  assert.equal(String(ackAfter(1001)), CASES['reliable/loss'].model.after);
+  // status codes: the class of each code decides its meaning
+  const cls = { 2: 'ok', 3: 'moved', 5: 'server' };
+  for (const [k, want] of Object.entries(CASES['methods/codes'].model)) {
+    const code = Number(k.slice(1));
+    const mean = cls[Math.floor(code / 100)] || { 401: 'login', 403: 'forbidden', 404: 'address' }[code];
+    assert.equal(mean, want, `meaning of ${code}`);
+  }
+  console.log(`PASS 8 practical-06: ${answers} answers through the page's verify() (wrong answers explained); standard ports, handshake numbers, TCP segments and duplicate ACKs, status code classes recomputed`);
+}
 console.log('PASS: all learning tests');

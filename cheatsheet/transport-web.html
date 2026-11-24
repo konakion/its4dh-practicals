@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transport &amp; the Web cheat sheet</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --red: #b1063a; --ink: #24313f; --muted: #5d6874; --line: #d9dde1; --soft: #fbf1f4; --code: #f3f4f6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 210mm; height: 297mm; font: 7.5pt/1.33 'DejaVu Sans', Verdana, sans-serif; color: var(--ink); position: relative; overflow: hidden; }
+  .bar { height: 3.2mm; background: var(--red); }
+  .page { padding: 7mm 13mm 0; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .course { font-weight: bold; font-size: 9.6pt; line-height: 1.4; color: #4a5561; margin-top: 2mm; }
+  .logo { width: 43mm; margin-top: 0.5mm; }
+  h1 { font-size: 22pt; line-height: 1.1; margin: 3mm 0 1.2mm; letter-spacing: -0.2pt; }
+  .sub { color: var(--muted); margin: 0 0 3mm; padding-bottom: 2.6mm; border-bottom: 0.6pt solid var(--line); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8mm; }
+  h2 { font-size: 10.2pt; margin: 2.2mm 0 1.4mm; padding-bottom: 1.3mm; border-bottom: 0.6pt solid var(--line); }
+  h2 .n { color: var(--red); margin-right: 1.6mm; }
+  h3 { font: bold 8.6pt 'DejaVu Sans Mono', Menlo, monospace; color: var(--red); margin: 1.6mm 0 0.3mm; }
+  p { margin: 0 0 0.6mm; }
+  code, pre, .mono { font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 7.2pt; }
+  .cmd { margin: 0.2mm 0 0.5mm; white-space: pre; line-height: 1.38; }
+  .cmd .c { color: #7a8591; }
+  .note { font-size: 6.6pt; color: var(--muted); margin: 0.2mm 0 0.6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 1.2mm; font-size: 7.1pt; }
+  th { text-align: left; font-weight: bold; color: var(--muted); font-size: 6.8pt; border-bottom: 0.6pt solid var(--line); padding: 0.6mm 1mm 0.8mm 0; }
+  td { padding: 0.8mm 1mm 0.8mm 0; border-bottom: 0.4pt solid #eceef0; vertical-align: top; }
+  td:first-child { font-weight: bold; white-space: nowrap; }
+  .box { background: var(--soft); border-radius: 1.6mm; padding: 2mm 2.8mm 2.2mm; margin: 1.6mm 0 0.5mm; }
+  .box h4 { margin: 0 0 0.8mm; color: var(--red); font-size: 8.2pt; }
+  .box p { color: #4a5561; font-size: 7.2pt; }
+  .formula { font-weight: bold; }
+  .gantt { margin: 0.8mm 0 0.4mm; }
+  .gantt .row { display: flex; align-items: center; margin: 0.5mm 0; }
+  .gantt .lab { width: 13mm; font-weight: bold; font-size: 6.8pt; }
+  .gantt .track { display: flex; width: 64mm; }
+  .gantt .s { height: 3.6mm; color: #fff; font: bold 6.2pt/3.6mm 'DejaVu Sans', sans-serif; text-align: center; border-right: 0.4mm solid #fff; }
+  .gantt .L { background: #2547a8; } .gantt .A { background: #b1063a; } .gantt .D { background: #17724b; } .gantt .B { background: #8f5100; }
+  .gantt .res { font-size: 6.6pt; color: var(--muted); margin-left: 2mm; white-space: nowrap; }
+  .axis { display: flex; width: 64mm; margin-left: 13mm; font-size: 5.8pt; color: var(--muted); justify-content: space-between; }
+  .pt { display: flex; gap: 0.6mm; margin: 0.8mm 0 0.6mm; }
+  .pt span { flex: 1; text-align: center; font: bold 6.4pt/3.8mm 'DejaVu Sans Mono', monospace; color: #fff; border-radius: 0.6mm; }
+  .pt .p { background: #2547a8; } .pt .o { background: #8f5100; } .pt .f { background: #17724b; }
+  footer { position: absolute; left: 13mm; right: 13mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 6.7pt; color: var(--muted); border-top: 0.6pt solid var(--line); padding-top: 1.6mm; }
+  .pt .g { background: #8f5100; }
+  .os td:first-child { font-weight: bold; }
+  .os td { font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 6.2pt; white-space: nowrap; }
+  .os td:first-child, .os th { font-family: 'DejaVu Sans', Verdana, sans-serif; }
+  .walk { display: flex; align-items: stretch; gap: 0.8mm; margin: 1mm 0 0.8mm; }
+  .walk div { flex: 1; border-radius: 0.8mm; background: var(--code); padding: 0.9mm 1.2mm; font-size: 6.5pt; line-height: 1.3; }
+  .walk div b { display: block; color: var(--red); font-size: 6.8pt; }
+  .walk .arr { flex: 0 0 auto; background: none; padding: 0.9mm 0; color: var(--muted); align-self: center; }
+  .hs { display: grid; grid-template-columns: 17mm 1fr 17mm; row-gap: 0.5mm; margin: 1mm 0 0.8mm; font-size: 6.5pt; }
+  .hs .l, .hs .r { font-weight: bold; text-align: center; background: var(--code); border-radius: 0.6mm; padding: 0.5mm 0; }
+  .hs .m { text-align: center; font-family: 'DejaVu Sans Mono', Menlo, monospace; color: var(--ink); }
+  .hs .m b { color: var(--red); }
+  .codes td:first-child { font-family: 'DejaVu Sans Mono', Menlo, monospace; }
+  .vs td, .vs th { font-size: 6.8pt; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="page">
+  <header>
+    <div class="course">Introduction to IT Systems<br>for Digital Health Experts</div>
+    <img class="logo" src="hpi-logo.png" alt="Hasso Plattner Institut">
+  </header>
+  <h1>Transport &amp; the Web cheat sheet</h1>
+  <p class="sub">Practical 06 | The browser Linux is again the Ward 3 laptop. The patient portal (192.0.2.80, port 80), a mail server (port 25) and a database (127.0.0.1:5432) run inside it. TLS and packet loss are done on your own laptop and on paper.</p>
+
+  <div class="cols">
+    <div>
+      <h2><span class="n">01</span>Ports: which program?</h2>
+      <p>The <b>IP address</b> brings data to the computer, the <b>port</b> to the program. A server <b>listens</b> on a port; your side gets a random free port (above 32768).</p>
+      <div class="cmd mono">netstat -tln               <span class="c">TCP ports in LISTEN (-u: UDP)</span>
+tcping 192.0.2.80 25       <span class="c">port 25 open. / closed.</span>
+socat - TCP:mail.example.org:25
+<span class="c">220 mail.example.org ESMTP ready</span></div>
+      <table>
+        <tr><th>Port</th><th>Service</th><th>Port</th><th>Service</th></tr>
+        <tr><td>80</td><td>HTTP</td><td>53</td><td>DNS (UDP)</td></tr>
+        <tr><td>443</td><td>HTTPS</td><td>25</td><td>e-mail (SMTP)</td></tr>
+        <tr><td>22</td><td>SSH</td><td>5432</td><td>PostgreSQL</td></tr>
+      </table>
+      <p class="note">Listening on <span class="mono">127.0.0.1</span> = reachable only from the same computer (databases). On <span class="mono">192.0.2.80</span> or <span class="mono">0.0.0.0</span> = from the network. In a URL: http → 80, https → 443, unless written: <span class="mono">http://lab.example.org:8080/</span>.</p>
+
+      <h2><span class="n">02</span>TCP: handshake and numbers</h2>
+      <div class="hs">
+        <span class="l">client</span><span class="m"><b>SYN</b> seq=x →</span><span class="r">server</span>
+        <span></span><span class="m">← <b>SYN-ACK</b> seq=y ack=x+1</span><span></span>
+        <span></span><span class="m"><b>ACK</b> ack=y+1 →</span><span></span>
+        <span></span><span class="m">DATA … FIN / FIN (close)</span><span></span>
+      </div>
+      <div class="cmd mono">capture tcping 192.0.2.80 25   <span class="c">course program</span>
+capture curl -s http://192.0.2.80:8080/
+<span class="c">SYN, then RST: nobody listens → Connection refused</span></div>
+      <p><b>seq</b> = number of the first byte in a segment; <b>ack</b> = next byte expected. A SYN counts as one byte. RST at once = computer reachable, port closed. No answer at all = firewall or network.</p>
+      <div class="box">
+        <h4>Loss and repair, by hand</h4>
+        <p>4,000 bytes, segments of 1,000, first seq 1 → seq 1, 1001, 2001, 3001; ACK at the end 4001. Segment 1001 lost: acks <b>1001, 1001, 1001</b> (duplicate ACKs) → sender resends 1001 → ack <b>4001</b>. The program above TCP sees all bytes, in order, a little later.</p>
+      </div>
+
+      <h2><span class="n">03</span>TCP or UDP?</h2>
+      <table class="vs">
+        <tr><th></th><th>TCP</th><th>UDP</th></tr>
+        <tr><td>connection</td><td>handshake first</td><td>none, just send</td></tr>
+        <tr><td>delivery</td><td>every byte, in order, resent</td><td>best effort, no resend</td></tr>
+        <tr><td>good for</td><td>web, e-mail, files, records</td><td>DNS, live video, voice</td></tr>
+      </table>
+      <p class="note">Rule: does every byte matter? TCP. Is late data useless anyway? UDP. A web request starts with DNS over UDP (2 packets), then the TCP handshake.</p>
+    </div>
+
+    <div>
+      <h2><span class="n">04</span>HTTP is plain text</h2>
+      <div class="cmd mono">GET /patients/12 HTTP/1.1      <span class="c">method, path</span>
+Host: portal.example.org       <span class="c">header (+ empty line)</span>
+
+HTTP/1.1 200 OK                <span class="c">status line</span>
+Content-Type: application/json <span class="c">headers</span>
+Content-Length: 46             <span class="c">(empty line)</span>
+{"id":12,"name":"M. Weber",…}  <span class="c">body</span></div>
+      <div class="cmd mono">curl -si URL                  <span class="c">with status, headers</span>
+curl -sI URL                  <span class="c">HEAD: no body</span>
+curl -s -o /dev/null -w '%{http_code}\n' URL
+curl -si -d DATA URL          <span class="c">POST with a body</span>
+curl -si -X DELETE URL        <span class="c">choose the method</span>
+curl -s -H 'Name: value' URL  <span class="c">add a header</span>
+printf 'GET / HTTP/1.1\r\nHost: …\r\n\r\n' \
+  | socat - TCP:192.0.2.80:80   <span class="c">by hand</span></div>
+      <p class="note">HTTP/1.1 requires <b>Host</b> (one server, many websites): without it 400 Bad Request. Content-Type tells the browser how to show the body.</p>
+
+      <h2><span class="n">05</span>Methods and status codes</h2>
+      <table>
+        <tr><th>Method</th><th>does</th><th>twice = once?</th></tr>
+        <tr><td>GET</td><td>read</td><td>yes (safe)</td></tr>
+        <tr><td>POST</td><td>create, send data → 201 + Location</td><td><b>no</b>: two bookings</td></tr>
+        <tr><td>PUT / DELETE</td><td>replace / remove</td><td>yes (idempotent)</td></tr>
+      </table>
+      <table class="codes">
+        <tr><th>Code</th><th>means</th><th>who acts?</th></tr>
+        <tr><td>200 / 201</td><td>OK / Created</td><td>nobody</td></tr>
+        <tr><td>301</td><td>moved, see Location (curl -L)</td><td>client follows</td></tr>
+        <tr><td>400</td><td>bad request (e.g. no Host, no date)</td><td>client</td></tr>
+        <tr><td>401</td><td>who are you? log in</td><td>client: log in</td></tr>
+        <tr><td>403</td><td>known, but not allowed</td><td>login does not help</td></tr>
+        <tr><td>404 / 405</td><td>no such page / method not allowed</td><td>client</td></tr>
+        <tr><td>500</td><td>the server failed</td><td>IT</td></tr>
+      </table>
+
+      <h2><span class="n">06</span>Who are you? and HTTPS</h2>
+      <div class="cmd mono"><span class="c">token:</span>  curl -s -H 'Authorization: Bearer nurse-7f3a' URL
+<span class="c">cookie:</span> curl -s -H 'Cookie: session=7f3a' URL/me
+<span class="c">wire:</span>   sniff curl -s -d user=aydin URL/login</div>
+      <p>HTTP is <b>stateless</b>: after a login the server sends <span class="mono">Set-Cookie</span>, the browser returns it as <span class="mono">Cookie</span>. Whoever has the cookie or token <b>is</b> you (session hijacking) → only over HTTPS.</p>
+      <div class="box">
+        <h4>HTTPS = HTTP over TLS (port 443)</h4>
+        <p>The browser checks the certificate: <b>right name</b>, <b>not expired</b>, <b>signed by a trusted CA</b>. Any check fails → warning; never click it away on a clinical system. Then a shared key is agreed and everything is encrypted. Own laptop: <span class="mono">curl -v https://example.org -o /dev/null</span> (Windows: <span class="mono">curl.exe … -o NUL</span> or the padlock).</p>
+      </div>
+    </div>
+  </div>
+</div>
+<footer><span>ITS4DH &nbsp;/&nbsp; Transport &amp; the Web &nbsp;/&nbsp; Orhan Konak</span><span>konakion.github.io/its4dh-practicals &nbsp;&nbsp; 1 / 1</span></footer>
+</body>
+</html>

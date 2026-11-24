@@ -13,6 +13,7 @@ Public site: https://konakion.github.io/its4dh-practicals/
 | Practical 03 | IPC & scheduling | ready |
 | Practical 04 | Memory & file systems | ready |
 | Practical 05 | Networks & the Internet | ready |
+| Practical 06 | Transport & the Web | ready |
 
 ## How it works
 
@@ -80,6 +81,19 @@ the command stopped after 3 s), look up names with `nslookup`, walk the hierarch
 and find and remove a wrong line in `/etc/hosts`. Their own laptop (`ipconfig` and friends), private
 or public addresses, direct delivery or gateway, the number of packets for a file, forwarding with
 six routing tables (also after a line failure) and a NAT table are report steps.
+
+**Practical 06** continues on the Ward 3 laptop. Its `boot` script adds the portal's address
+192.0.2.80 to the loopback (packets to it carry the laptop's source 192.168.1.10) and starts three
+small TCP servers with `socat`: the patient portal on port 80 (`portal.lua`, an HTTP/1.1 server in
+Lua with fictional data, state in `/var/portal`), a mail server on port 25 that only greets, and a
+"database" on 127.0.0.1:5432. Students list listening ports with `netstat`, knock with `tcping`,
+talk to servers with `socat`, watch the handshake, RST and the DNS lookup before a request with
+`capture` (now with TCP flags, seq and ack), read HTTP responses with `curl -i/-I/-w`, write a
+request by hand, POST an appointment (201 + Location), get a 403 for DELETE, use a bearer token and a
+cookie, and read a login off the wire with the course program `sniff`. The browser Linux has no TLS
+and cannot lose packets on purpose: certificates are checked on the student's own laptop and by
+hand, TCP numbering, duplicate ACKs and the choice of TCP or UDP are report steps. The VM's curl was
+built without its cookie engine, so the cookie is sent with `-H 'Cookie: …'`, which the text says.
 
 **Practical 02 in Codespaces.** `python3 p02.py check TASK` (in `labs/practical-02`) runs the
 student's program, measures it, inspects the code with `ast` and prints specific feedback. On
@@ -155,9 +169,9 @@ No engine or template changes are needed for a new session. Check modes for shel
   Interactive programs (`less`, `nano`, `vi`, live `top`) cannot be used in the page; Practical 02
   uses a Codespace for them. Each Run in the page is a new shell, so `jobs` and `fg` only see jobs
   started in the same Run.
-- The browser Linux has no connection to any network. Practical 05 simulates a ward network inside
-  it; real Internet paths (traceroute, public DNS) are explained, measured on the student's own
-  laptop, or worked out by hand.
+- The browser Linux has no connection to any network. Practicals 05 and 06 simulate a ward network
+  and its servers inside it; real Internet paths (traceroute, public DNS) and HTTPS (no TLS in the
+  VM) are explained, measured on the student's own laptop, or worked out by hand.
 - Codespaces need a GitHub account; the free monthly quota of personal accounts is enough for a
   practical, but students should stop their Codespace afterwards.
 - Measured times in Practical 02 depend on the machine. The checker accepts ranges, not fixed values;
