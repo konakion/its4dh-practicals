@@ -1,0 +1,10 @@
+{"id":"M001","patientId":"P001","measurement":"heart_rate","value":72,"unit":"bpm","timestamp":"2026-11-30T09:00:00Z"}
+{"id":"M002","patientId":"P002","measurement":"heart_rate","value":88,"unit":"bpm","timestamp":"2026-11-30T09:00:00Z"}
+{"id":"M003","patientId":"P001","measurement":"spo2","value":97,"unit":"%","timestamp":"2026-11-30T09:00:00Z"}
+{"id":"M004","patientId":"P001","measurement":"heart_rate","value":75,"unit":"bpm","timestamp":"2026-11-30T09:05:00Z"}
+{"id":"M005","patientId":"P003","measurement":"heart_rate","value":64,"unit":"bpm","timestamp":"2026-11-30T09:05:00Z"}
+{"id":"M006","patientId":"P003","measurement":"temperature","value":37.2,"unit":"Cel","timestamp":"2026-11-30T09:05:00Z"}
+{"id":"M007","patientId":"P001","measurement":"heart_rate","value":71,"unit":"bpm","timestamp":"2026-11-30T09:10:00Z"}
+{"id":"M008","patientId":"P002","measurement":"spo2","value":95,"unit":"%","timestamp":"2026-11-30T09:10:00Z"}
+{"id":"M009","patientId":"P001","measurement":"heart_rate","value":74,"unit":"bpm","timestamp":"2026-11-30T09:15:00Z"}
+{"id":"M010","patientId":"P002","measurement":"heart_rate","value":91,"unit":"bpm","timestamp":"2026-11-30T09:15:00Z"}

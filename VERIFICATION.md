@@ -1,4 +1,35 @@
-# Verification, 24 November 2026
+# Verification, 29 November 2026
+
+Extension of the lab with Practical 07 (Web applications & APIs), matching Lecture 7 (Pillar II,
+week 3): 7 chapters, 26 exercises (18 in the browser Linux, 8 report steps), 7 quizzes, cheat sheet
+(`cheatsheet/web-apis.html` and `07_Web_Applications_APIs_Cheat_Sheet_ITS4DH.pdf`). No engine
+changes; Practicals 01 to 06 are unchanged. New course files (byte copies in `data/practical-07` and
+`docs/assets/fixtures/p07`): `layers` (first packet of a command, layer by layer), `web.lua` (web
+server and reverse proxy), `api.lua` (REST backend with validation, FHIR and legacy views), the
+frontend (`index.html`, `style.css`, `app.js`) and the database (`measurements.db`, `patients.db`).
+
+## Practical 07, automated results
+
+| Check | Result |
+|---|---|
+| `python3 scripts/check.py` | PASS: all nine Practical 07 files byte-identical in `data/practical-07` and `docs/assets/fixtures/p07`; 10 measurements of 3 known patients, P001 heart rates 72 75 71 74, latest P002 heart rate 91; seven ready sessions |
+| `node scripts/test_learning.cjs` (as a normal user) | PASS, all sections: structure of 7 sessions; Practical 07: 7 chapters, 26 exercises, Learn texts within 25 to 85 words, 31 answers through the page's `verify()` with the expected feedback; header sizes, URL parts (WHATWG URL parser), CRUD status codes (from `api.lua`), the FHIR codes of M006 (from the database and the backend's code table) and the report values recomputed |
+| `mkdocs build --strict`, `scripts/check_site.py` | PASS: 10 pages, 63 local links and assets under `/its4dh-practicals/` |
+| `ONLY=practical-07 node scripts/test_course_browser.cjs` | ALL PASS, 39 checks: 18 example outputs reproduced in the browser Linux (packet ports and log times masked); 18 shell exercises with 40 wrong, 36 alternative and all model solutions; 8 report steps with 20 wrong and 11 correct answers; 7 quizzes; progress 33 of 33 after reload, completion page, 390/768 px layout, keyboard, Restart Linux |
+| Mutation check | A wrong LOINC code for body temperature (8310-6) in `practical-07.js` fails test_learning |
+| Not run this time | The full browser test of all seven sessions (only Practical 07 and the overview pages); the Practical 02 timing test in `test_learning.cjs` failed once in the cloud container because of CPU timing and passed on the next run |
+
+Measured in the browser Linux while designing: Lua 5.4 runs both servers; a request through web
+server and backend takes about 0.8 s, a static file about 0.2 s. The listening `socat` needs `-t 10`:
+with the default half-close timeout of 0.5 s, the forwarded request (sent from a file, so the
+client closes its side at once) lost its answer. `tcpdump -e` shows real frames on eth0 for packets to
+192.0.2.81 (destination MAC of the gateway, fixed with `arp -s`), and frames with zero MAC addresses
+on the loopback for the portal; the laptop's MAC is set in `boot` so that examples are stable. curl
+sends HEAD through the proxy unchanged; the backend answers it without a body. There is no `jq`, so
+the text counts JSON objects with `grep -c '"id"'`. The portal page uses relative links (`app.js`,
+`style.css`), because `check_site.py` also scans the fixture copy.
+
+# Previous verification, 24 November 2026
 
 Extension of the lab with Practical 06 (Transport & the Web), matching Lecture 6 (Pillar II,
 week 2): 7 chapters, 25 exercises (17 in the browser Linux, 8 on paper or on the student's own

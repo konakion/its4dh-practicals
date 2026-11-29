@@ -37,6 +37,14 @@ pairs = {
     'data/practical-06/bin/capture': 'docs/assets/fixtures/p06/capture',
     'data/practical-06/bin/sniff': 'docs/assets/fixtures/p06/sniff',
     'data/practical-06/srv/portal.lua': 'docs/assets/fixtures/p06/portal.lua',
+    'data/practical-07/bin/layers': 'docs/assets/fixtures/p07/layers',
+    'data/practical-07/srv/web.lua': 'docs/assets/fixtures/p07/web.lua',
+    'data/practical-07/srv/api.lua': 'docs/assets/fixtures/p07/api.lua',
+    'data/practical-07/srv/www/index.html': 'docs/assets/fixtures/p07/index.html',
+    'data/practical-07/srv/www/style.css': 'docs/assets/fixtures/p07/style.css',
+    'data/practical-07/srv/www/app.js': 'docs/assets/fixtures/p07/app.js',
+    'data/practical-07/db/measurements.db': 'docs/assets/fixtures/p07/measurements.db',
+    'data/practical-07/db/patients.db': 'docs/assets/fixtures/p07/patients.db',
 }
 for source, copy in pairs.items():
     assert sha(ROOT / source) == sha(ROOT / copy), f'{copy} differs from {source}'
@@ -52,6 +60,14 @@ assert sum('connection refused' in l for l in full) == 50
 assert sum('upload timeout' in l for l in full) == 50
 assert len({l.split()[2] for l in full}) == 100
 assert all(len(l.split()) >= 4 for l in small + full)
+
+# Practical 07: ten fictional measurements of three patients; P001 has four heart rates (72 75 71 74),
+# the latest heart rate of P002 is 91, and every row refers to a known patient.
+meas = [json.loads(l) for l in (ROOT / 'data/practical-07/db/measurements.db').read_text().splitlines()]
+pats = {json.loads(l)['id'] for l in (ROOT / 'data/practical-07/db/patients.db').read_text().splitlines()}
+assert len(meas) == 10 and pats == {'P001', 'P002', 'P003'} and all(m['patientId'] in pats for m in meas)
+assert [m['value'] for m in meas if m['patientId'] == 'P001' and m['measurement'] == 'heart_rate'] == [72, 75, 71, 74]
+assert [m['value'] for m in meas if m['patientId'] == 'P002' and m['measurement'] == 'heart_rate'][-1] == 91
 
 # 3. Every ready practical in the registry has its page, its content file and its course files,
 #    and the Linux image matches its manifest.
@@ -84,6 +100,6 @@ LAB = ROOT / 'labs' / 'practical-02'
 for name in ['p02.py', 'starter/sequential.py', 'starter/threaded.py', 'starter/cpu_compare.py', 'starter/counter.py', 'starter/ward_monitor.py']:
     assert (LAB / name).is_file(), f'labs/practical-02/{name}'
 
-print('PASS: datasets unchanged (8/4 and 1000/100 records, 50 refused, 50 timeouts, 100 devices); '
+print('PASS: datasets unchanged (8/4 and 1000/100 records, 50 refused, 50 timeouts, 100 devices; 10 portal measurements); '
       f'browser copies identical; practicals ready: {", ".join(ready)}; Linux image matches manifest; '
       'theme assets and Practical 02 lab present')

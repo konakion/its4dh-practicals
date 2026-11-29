@@ -493,4 +493,58 @@ if (READY.some(s => s.slug === 'practical-06')) {
   }
   console.log(`PASS 8 practical-06: ${answers} answers through the page's verify() (wrong answers explained); standard ports, handshake numbers, TCP segments and duplicate ACKs, status code classes recomputed`);
 }
+// ---------------------------------------------------------------- 9. Practical 07: answers worked out by hand
+if (READY.some(s => s.slug === 'practical-07')) {
+  const CASES = require('./cases/practical-07.cjs');
+  const window = load('practical-07');
+  const { parseResult, parseNumber } = window.ITS4DH;
+  const C = window.PRACTICAL;
+  const ctx = { saved: id => (CASES.saved || {})[id] || null, parse: parseResult, number: parseNumber };
+  let answers = 0;
+  for (const ch of C.chapters) for (const st of ch.steps) {
+    if (st.mode !== 'report') continue;
+    const id = `${ch.id}/${st.id}`, cases = CASES[id];
+    assert(cases, `${id}: no test cases`);
+    for (const [v, re] of cases.wrong) {
+      const r = st.verify(v, ctx);
+      assert(!r.ok, `${id}: wrong answer accepted: ${JSON.stringify(v)}`);
+      assert.match(r.msg, re, `${id}: feedback for ${JSON.stringify(v)}`);
+      answers++;
+    }
+    for (const v of cases.alts.concat([cases.model])) {
+      const r = st.verify(v, ctx);
+      assert(r.ok, `${id}: correct answer rejected: ${JSON.stringify(v)}: ${r.msg}`);
+      answers++;
+    }
+  }
+  const fs = require('node:fs');
+  const P = require('node:path').join(__dirname, '..', 'data', 'practical-07');
+  const rows = fs.readFileSync(P + '/db/measurements.db', 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  const api = fs.readFileSync(P + '/srv/api.lua', 'utf8');
+  const type = t => { const m = api.match(new RegExp(`\\n  ${t} = \\{ unit = '([^']+)'[^}]*loinc = '([^']+)'[^}]*ucum = '([^']+)'`)); return { unit: m[1], loinc: m[2], ucum: m[3] }; };
+  // the header sizes of the model answer: Ethernet 14 + IPv4 20 + TCP with timestamps 32
+  const sz = CASES['layers/sizes'].model;
+  assert.equal(Number(sz.frame) - Number(sz.data), Number(sz.headers));
+  assert.equal(14 + 20 + 32, Number(sz.headers));
+  // the address taken apart with the WHATWG URL parser (verify() does the same)
+  const u = new URL('http://portal.example.org:80/api/patients/P002/measurements?type=spo2');
+  assert.deepEqual(CASES['read/anatomy'].model, { host: u.hostname, port: String(u.port || 80), patient: u.pathname.split('/')[3], filter: u.searchParams.get('type') });
+  // CRUD status codes as the backend sends them
+  const crud = CASES['write/crud'].model;
+  assert(api.includes("send(201, 'Created'") && crud.createc === '201');
+  assert(api.includes("send(204, 'No Content'") && crud.deletec === '204');
+  // the Observation of M006 recomputed from the database and the backend's code table
+  const m6 = rows.find(r => r.id === 'M006'), t6 = type(m6.measurement);
+  assert.deepEqual(CASES['interop/observation'].model, { loinc: t6.loinc, ucum: t6.ucum, subject: 'Patient/' + m6.patientId });
+  // the legacy view: the latest heart rate of P001 is what /legacy/wearable/P001 shows as pulse
+  const lastHr = pid => rows.filter(r => r.patientId === pid && r.measurement === 'heart_rate').pop().value;
+  assert.equal(lastHr('P001'), 74);
+  // the mini challenge: latest heart rate of P002 and the LOINC code of SpO2
+  const good = require('node:fs').readFileSync(require.resolve('./cases/practical-07.cjs'), 'utf8');
+  assert(good.includes(`'p002_hr=${lastHr('P002')}'`) && good.includes(`'loinc_spo2=${type('spo2').loinc}'`));
+  // four heart rates of P001 (the filter step) and ten rows (the database step)
+  assert.equal(rows.filter(r => r.patientId === 'P001' && r.measurement === 'heart_rate').length, 4);
+  assert.equal(rows.length, 10);
+  console.log(`PASS 9 practical-07: ${answers} answers through the page's verify() (wrong answers explained); header sizes, URL parts, CRUD codes, FHIR codes and the report values recomputed from the data`);
+}
 console.log('PASS: all learning tests');

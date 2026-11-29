@@ -1,0 +1,77 @@
+#!/bin/sh
+# layers COMMAND ...   Course program of ITS4DH Practical 07.
+# Runs COMMAND and shows the first packet that this laptop sends for it, layer by layer:
+# the link layer (MAC addresses), the internet layer (IP addresses), the transport layer
+# (ports, TCP flags) and the application data, with the size of each header.
+# If the command sends data, the first packet with data is shown, otherwise the first packet.
+# It runs tcpdump in the background (`tcpdump -e -n -v -A -i eth0` shows the full details).
+if [ $# -eq 0 ]; then
+  echo 'usage: layers COMMAND ...    for example: layers curl -s http://lab.example.org/' >&2
+  exit 2
+fi
+d=/tmp/layers.$$
+mkdir -p $d
+for i in eth0 lo; do
+  tcpdump -l -e -n -v -A -i $i 'tcp and src host 192.168.1.10' >$d/$i 2>$d/$i.log &
+  echo $! >> $d/pids
+done
+n=0
+while [ $n -lt 80 ]; do
+  [ "$(cat $d/eth0.log $d/lo.log 2>/dev/null | grep -c listening)" = 2 ] && break
+  sleep 0.1; n=$((n+1))
+done
+sleep 0.3
+"$@" >/dev/null 2>&1 &
+cmd=$!
+( sleep 3; kill "$cmd" 2>/dev/null ) &
+guard=$!
+wait "$cmd" 2>/dev/null
+kill "$guard" 2>/dev/null
+sleep 0.5
+kill $(cat $d/pids) 2>/dev/null
+wait 2>/dev/null
+for i in eth0 lo; do
+  awk -v card=$i '
+    function out() {
+      if (!have) return
+      print card "|" (pay > 0 ? 1 : 0) "|" flen "|" smac "|" dmac "|" iplen "|" ttl "|" src "|" dst "|" flags "|" pay "|" req
+      have = 0
+    }
+    /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\.[0-9]+ / {
+      out(); have = 1; req = ""
+      smac = $2; dmac = $4; sub(/,$/, "", dmac)
+      flen = ""; if (match($0, /, length [0-9]+: /)) { flen = substr($0, RSTART + 9, RLENGTH - 11) }
+      ttl = $0; sub(/.*ttl /, "", ttl); sub(/,.*/, "", ttl)
+      iplen = $0; sub(/.*proto TCP \(6\), length /, "", iplen); sub(/\).*/, "", iplen)
+      getline
+      src = $1; dst = $3; sub(/:$/, "", dst)
+      flags = $0; sub(/.*Flags \[/, "", flags); sub(/\].*/, "", flags)
+      pay = $0; sub(/.*length /, "", pay); sub(/[^0-9].*/, "", pay)
+      next
+    }
+    have && req == "" && match($0, /(GET|POST|PUT|PATCH|DELETE|HEAD) [^ ]+ HTTP\/1\.[01]/) { req = substr($0, RSTART, RLENGTH) }
+    END { out() }
+  ' $d/$i
+done > $d/all
+pick=$(grep '^[a-z0-9]*|1|' $d/all | head -n 1)
+[ -z "$pick" ] && pick=$(head -n 1 $d/all)
+rm -rf $d
+if [ -z "$pick" ]; then
+  echo "layers saw no TCP packet leave this laptop. Did the command open a connection?"
+  exit 1
+fi
+echo "$pick" | awk -F'|' '
+  function ep(s,  i) { i = match(s, /\.[0-9]+$/); return i ? substr(s, i + 1) : "" }
+  function ip(s,  i) { i = match(s, /\.[0-9]+$/); return i ? substr(s, 1, i - 1) : s }
+  {
+    card = $1; flen = $3; iplen = $6; pay = $11; f = $10
+    kind = f == "S" ? "SYN" : f == "S." ? "SYN-ACK" : f ~ /R/ ? "RST" : f ~ /F/ ? "FIN" : f ~ /P/ ? "DATA" : "ACK"
+    tcph = iplen - 20 - pay
+    printf "first packet with %s, sent through %s: a frame of %d bytes\n\n", (pay > 0 ? "data" : "no data yet"), card, flen
+    printf "%-11s %-6s %-18s %-18s %s\n", "layer", "header", "from", "to", "notes"
+    printf "%-11s %-6s %-18s %-18s %s\n", "link", "14", $4, $5, (card == "lo" ? "never leaves laptop" : "to the next device")
+    printf "%-11s %-6s %-18s %-18s %s\n", "internet", "20", ip($8), ip($9), "IPv4, TTL " $7
+    printf "%-11s %-6s %-18s %-18s %s\n", "transport", tcph, "port " ep($8), "port " ep($9), "TCP " kind
+    if (pay > 0) printf "%-11s %-6s %s\n", "application", "-", pay " bytes of data: " ($12 != "" ? $12 " ..." : "(not readable)")
+    else printf "%-11s %-6s %s\n", "application", "-", "0 bytes of data: TCP opens the connection first"
+  }'

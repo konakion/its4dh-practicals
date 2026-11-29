@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web applications &amp; APIs cheat sheet</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --red: #b1063a; --ink: #24313f; --muted: #5d6874; --line: #d9dde1; --soft: #fbf1f4; --code: #f3f4f6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 210mm; height: 297mm; font: 7.5pt/1.33 'DejaVu Sans', Verdana, sans-serif; color: var(--ink); position: relative; overflow: hidden; }
+  .bar { height: 3.2mm; background: var(--red); }
+  .page { padding: 7mm 13mm 0; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .course { font-weight: bold; font-size: 9.6pt; line-height: 1.4; color: #4a5561; margin-top: 2mm; }
+  .logo { width: 43mm; margin-top: 0.5mm; }
+  h1 { font-size: 22pt; line-height: 1.1; margin: 3mm 0 1.2mm; letter-spacing: -0.2pt; }
+  .sub { color: var(--muted); margin: 0 0 3mm; padding-bottom: 2.6mm; border-bottom: 0.6pt solid var(--line); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8mm; }
+  h2 { font-size: 10.2pt; margin: 2.2mm 0 1.4mm; padding-bottom: 1.3mm; border-bottom: 0.6pt solid var(--line); }
+  h2 .n { color: var(--red); margin-right: 1.6mm; }
+  h3 { font: bold 8.6pt 'DejaVu Sans Mono', Menlo, monospace; color: var(--red); margin: 1.6mm 0 0.3mm; }
+  p { margin: 0 0 0.6mm; }
+  code, pre, .mono { font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 7.2pt; }
+  .cmd { margin: 0.2mm 0 0.5mm; white-space: pre; line-height: 1.38; }
+  .cmd .c { color: #7a8591; }
+  .note { font-size: 6.6pt; color: var(--muted); margin: 0.2mm 0 0.6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 1.2mm; font-size: 7.1pt; }
+  th { text-align: left; font-weight: bold; color: var(--muted); font-size: 6.8pt; border-bottom: 0.6pt solid var(--line); padding: 0.6mm 1mm 0.8mm 0; }
+  td { padding: 0.8mm 1mm 0.8mm 0; border-bottom: 0.4pt solid #eceef0; vertical-align: top; }
+  td:first-child { font-weight: bold; white-space: nowrap; }
+  .box { background: var(--soft); border-radius: 1.6mm; padding: 2mm 2.8mm 2.2mm; margin: 1.6mm 0 0.5mm; }
+  .box h4 { margin: 0 0 0.8mm; color: var(--red); font-size: 8.2pt; }
+  .box p { color: #4a5561; font-size: 7.2pt; }
+  .formula { font-weight: bold; }
+  .gantt { margin: 0.8mm 0 0.4mm; }
+  .gantt .row { display: flex; align-items: center; margin: 0.5mm 0; }
+  .gantt .lab { width: 13mm; font-weight: bold; font-size: 6.8pt; }
+  .gantt .track { display: flex; width: 64mm; }
+  .gantt .s { height: 3.6mm; color: #fff; font: bold 6.2pt/3.6mm 'DejaVu Sans', sans-serif; text-align: center; border-right: 0.4mm solid #fff; }
+  .gantt .L { background: #2547a8; } .gantt .A { background: #b1063a; } .gantt .D { background: #17724b; } .gantt .B { background: #8f5100; }
+  .gantt .res { font-size: 6.6pt; color: var(--muted); margin-left: 2mm; white-space: nowrap; }
+  .axis { display: flex; width: 64mm; margin-left: 13mm; font-size: 5.8pt; color: var(--muted); justify-content: space-between; }
+  .pt { display: flex; gap: 0.6mm; margin: 0.8mm 0 0.6mm; }
+  .pt span { flex: 1; text-align: center; font: bold 6.4pt/3.8mm 'DejaVu Sans Mono', monospace; color: #fff; border-radius: 0.6mm; }
+  .pt .p { background: #2547a8; } .pt .o { background: #8f5100; } .pt .f { background: #17724b; }
+  footer { position: absolute; left: 13mm; right: 13mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 6.7pt; color: var(--muted); border-top: 0.6pt solid var(--line); padding-top: 1.6mm; }
+  .pt .g { background: #8f5100; }
+  .os td:first-child { font-weight: bold; }
+  .os td { font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 6.2pt; white-space: nowrap; }
+  .os td:first-child, .os th { font-family: 'DejaVu Sans', Verdana, sans-serif; }
+  .walk { display: flex; align-items: stretch; gap: 0.8mm; margin: 1mm 0 0.8mm; }
+  .walk div { flex: 1; border-radius: 0.8mm; background: var(--code); padding: 0.9mm 1.2mm; font-size: 6.5pt; line-height: 1.3; }
+  .walk div b { display: block; color: var(--red); font-size: 6.8pt; }
+  .walk .arr { flex: 0 0 auto; background: none; padding: 0.9mm 0; color: var(--muted); align-self: center; }
+  .hs { display: grid; grid-template-columns: 17mm 1fr 17mm; row-gap: 0.5mm; margin: 1mm 0 0.8mm; font-size: 6.5pt; }
+  .hs .l, .hs .r { font-weight: bold; text-align: center; background: var(--code); border-radius: 0.6mm; padding: 0.5mm 0; }
+  .hs .m { text-align: center; font-family: 'DejaVu Sans Mono', Menlo, monospace; color: var(--ink); }
+  .hs .m b { color: var(--red); }
+  .codes td:first-child { font-family: 'DejaVu Sans Mono', Menlo, monospace; }
+  .vs td, .vs th { font-size: 6.8pt; }
+
+  .lay td:first-child { color: #fff; border-radius: 0.6mm; padding-left: 1.2mm; }
+  .lay .a td:first-child { background: #b1063a; } .lay .t td:first-child { background: #0b8f7a; } .lay .i td:first-child { background: #f26b1d; } .lay .k td:first-child { background: #2f6fb5; }
+  .lay td { font-size: 6.6pt; }
+  .lay td:first-child { border-right: 1.6mm solid #fff; }
+  .cmd { font-size: 6.5pt; }
+  .url { font: bold 6pt 'DejaVu Sans Mono', monospace; margin: 1mm 0 0.4mm; white-space: nowrap; }
+  .url span { padding: 0.4mm 0.6mm; border-radius: 0.5mm; }
+  .url .s { background: #e7e3f6; } .url .h { background: #dbeafe; } .url .p { background: #fdeed8; } .url .id { background: #d9f2ea; } .url .q { background: #fbe0e6; }
+  .ulab { display: flex; gap: 2.4mm; font-size: 6.2pt; color: var(--muted); margin-bottom: 0.8mm; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="page">
+  <header>
+    <div class="course">Introduction to IT Systems<br>for Digital Health Experts</div>
+    <img class="logo" src="hpi-logo.png" alt="Hasso Plattner Institut">
+  </header>
+  <h1>Web applications &amp; APIs cheat sheet</h1>
+  <p class="sub">Practical 07 | The browser Linux is again the Ward 3 laptop. The patient portal runs inside it: a web server on 192.0.2.80:80, a backend on 127.0.0.1:8000 and a file database in /var/lib/portal. lab.example.org (192.0.2.81) is outside: its packets leave through eth0.</p>
+
+  <div class="cols">
+    <div>
+      <h2><span class="n">01</span>One request, four layers</h2>
+      <table class="lay">
+        <tr><th>Layer</th><th>header</th><th>address</th><th>names …</th></tr>
+        <tr class="a"><td>application</td><td>HTTP</td><td>method + path</td><td>the resource</td></tr>
+        <tr class="t"><td>transport</td><td>TCP, 20–40 B</td><td>port</td><td>the program</td></tr>
+        <tr class="i"><td>internet</td><td>IPv4, 20 B</td><td>IP address</td><td>the final computer</td></tr>
+        <tr class="k"><td>link</td><td>Ethernet, 14 B</td><td>MAC address</td><td>the <b>next</b> device</td></tr>
+      </table>
+      <div class="cmd mono">layers curl -s http://lab.example.org/  <span class="c">course program</span>
+<span class="c">link …:00:10 → 02:00:5e:00:01:01 = gateway</span>
+ip neigh                     <span class="c">MAC addresses of the neighbours</span></div>
+      <p><b>Encapsulation:</b> each layer puts its header in front of the data from above. frame = headers + data, e.g. 177 B = 14 + 20 + 32 + 111. A router replaces the <b>frame</b>, keeps the IP addresses and lowers the TTL. Only the web server reads HTTP.</p>
+
+      <h2><span class="n">02</span>Behind the address</h2>
+      <table>
+        <tr><th>Role</th><th>runs</th><th>job</th></tr>
+        <tr><td>frontend</td><td>in the browser</td><td>HTML, CSS, JavaScript: shows, fetch()es data</td></tr>
+        <tr><td>web server</td><td>192.0.2.80:80</td><td>static files, forwards /api/ (reverse proxy)</td></tr>
+        <tr><td>backend</td><td>127.0.0.1:8000</td><td>rules, checks, builds JSON</td></tr>
+        <tr><td>database</td><td>/var/lib/portal</td><td>keeps the data when programs stop</td></tr>
+      </table>
+      <div class="cmd mono">netstat -tln                  <span class="c">who listens where</span>
+curl -s URL/app.js | grep fetch <span class="c">its API call</span>
+curl -sI URL/app.js           <span class="c">static: Server: portal-web</span>
+curl -sI 'URL/api/…'          <span class="c">dynamic: Server: portal-api</span>
+                              <span class="c">        + Via: 1.1 portal-web</span></div>
+      <p class="note">Roles, not machines: one laptop here, many servers in a hospital. Listening on 127.0.0.1 = only reachable through the web server on the same computer.</p>
+
+      <h2><span class="n">03</span>REST and JSON</h2>
+      <div class="url"><span class="s">http://</span><span class="h">portal.example.org</span><span class="p">/api/patients/</span><span class="id">P001</span><span class="p">/measurements</span><span class="q">?type=spo2</span></div>
+      <div class="ulab"><span>scheme</span><span>host (:port)</span><span>path</span><span>path parameter</span><span>query (filter)</span></div>
+      <div class="cmd mono">curl -s URL/api/patients          <span class="c">collection: [ … ]</span>
+curl -s URL/api/patients/P003     <span class="c">one resource: { … }</span>
+curl -s 'URL/api/patients/P001/measurements?type=heart_rate' \
+  | grep -c '"id"'               <span class="c">count the objects: 4</span></div>
+      <p class="note">JSON: objects <span class="mono">{ "key": value }</span>, lists <span class="mono">[ ]</span>, strings in "quotes", numbers without (<span class="mono">72</span> ≠ <span class="mono">"72"</span>), true/false/null. Quote URLs with ? or &amp; in the shell. REST names <b>resources</b> (nouns); the method says what to do.</p>
+    </div>
+
+    <div>
+      <h2><span class="n">04</span>CRUD with curl</h2>
+      <table>
+        <tr><th>CRUD</th><th>method</th><th>success</th><th>twice = once?</th></tr>
+        <tr><td>Create</td><td>POST /api/measurements</td><td>201 + Location</td><td><b>no</b> (M011, M012)</td></tr>
+        <tr><td>Read</td><td>GET /api/measurements/M011</td><td>200</td><td>yes (safe)</td></tr>
+        <tr><td>Update</td><td>PUT (all fields) / PATCH (some)</td><td>200</td><td>yes / usually</td></tr>
+        <tr><td>Delete</td><td>DELETE /api/measurements/M011</td><td>204 No Content</td><td>yes</td></tr>
+      </table>
+      <div class="cmd mono">curl -si -H 'Content-Type: application/json' \
+  -d '{"patientId":"P001","measurement":"heart_rate",
+       "value":78,"unit":"bpm",
+       "timestamp":"2026-11-30T09:20:00Z"}' \
+  URL/api/measurements
+curl -s -X PATCH -H 'Content-Type: application/json' \
+  -d '{"value":80}' URL/api/measurements/M011
+curl -s -o /dev/null -w '%{http_code}\n' \
+  -X DELETE URL/api/measurements/M011</div>
+
+      <h2><span class="n">05</span>When the portal says no</h2>
+      <table class="codes">
+        <tr><th>Code</th><th>means (in this portal)</th><th>who answers</th></tr>
+        <tr><td>400</td><td>malformed: not JSON, field missing, "seventy"</td><td>backend</td></tr>
+        <tr><td>404</td><td>no such file / no such resource (M999)</td><td>web server / backend</td></tr>
+        <tr><td>405</td><td>method not allowed (PUT /app.js) + Allow</td><td>web server / backend</td></tr>
+        <tr><td>415</td><td>no Content-Type: application/json</td><td>backend</td></tr>
+        <tr><td>422</td><td>valid but implausible: 400 bpm, wrong unit</td><td>backend</td></tr>
+        <tr><td>502</td><td>backend does not answer</td><td>web server</td></tr>
+      </table>
+      <div class="cmd mono">cat /var/log/portal/web.log  <span class="c">every request</span>
+cat /var/log/portal/api.log  <span class="c">backend only, + reason</span></div>
+      <p class="note">Only the backend's check protects the data: anyone can send requests with curl. Only in web.log = the web server answered alone.</p>
+
+      <h2><span class="n">06</span>Same meaning: FHIR</h2>
+      <p><b>Technical</b> (they connect) → <b>syntactic</b> (valid JSON) → <b>semantic</b> (same meaning). <span class="mono">{"pulse":74,"measurementUnit":"beats/minute"}</span> and <span class="mono">{"value":74,"unit":"bpm"}</span> are both valid JSON, but only an agreement says they mean the same.</p>
+      <div class="box">
+        <h4>FHIR Observation: URL/fhir/Observation/M001</h4>
+        <p><b>code</b> = what (LOINC) · <b>subject</b> = for whom (Patient/P001) · <b>effectiveDateTime</b> = when · <b>valueQuantity</b> = value + UCUM unit code.</p>
+        <p class="mono">heart rate 8867-4 /min · SpO2 59408-5 % · body temp. 8310-5 Cel</p>
+        <p class="mono">curl -s URL/fhir/Observation/M003 | grep -A 1 loinc</p>
+      </div>
+    </div>
+  </div>
+</div>
+<footer><span>ITS4DH &nbsp;/&nbsp; Web applications &amp; APIs &nbsp;/&nbsp; Orhan Konak</span><span>konakion.github.io/its4dh-practicals &nbsp;&nbsp; 1 / 1</span></footer>
+</body>
+</html>

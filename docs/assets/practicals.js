@@ -24,5 +24,7 @@ window.ITS4DH_LAB = {
       subtitle: 'Find the address and the way out of a ward laptop, watch real packets leave it, route a packet by hand, and walk the DNS hierarchy yourself.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
     { id: 'its4dh-p06', slug: 'practical-06', number: 'Practical 06', title: 'Transport & the Web', navTitle: 'Transport & the Web',
       subtitle: 'Find out who listens on which port, watch the TCP handshake, talk HTTP by hand to a patient portal, and see why it needs HTTPS.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
+    { id: 'its4dh-p07', slug: 'practical-07', number: 'Practical 07', title: 'Web applications & APIs', navTitle: 'Web applications & APIs',
+      subtitle: 'Follow one request through every layer, open up a patient portal into web server, backend and database, and read, write and break its REST API.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
   ],
 };

@@ -14,6 +14,7 @@ Public site: https://konakion.github.io/its4dh-practicals/
 | Practical 04 | Memory & file systems | ready |
 | Practical 05 | Networks & the Internet | ready |
 | Practical 06 | Transport & the Web | ready |
+| Practical 07 | Web applications & APIs | ready |
 
 ## How it works
 
@@ -95,6 +96,24 @@ and cannot lose packets on purpose: certificates are checked on the student's ow
 hand, TCP numbering, duplicate ACKs and the choice of TCP or UDP are report steps. The VM's curl was
 built without its cookie engine, so the cookie is sent with `-H 'Cookie: …'`, which the text says.
 
+**Practical 07** continues on the Ward 3 laptop and follows Lecture 7. Its `boot` script gives the
+laptop a fixed MAC address (02:1a:2b:00:00:10) and starts the two parts of a small patient portal with
+`socat`: a web server on 192.0.2.80:80 (`web.lua`: static frontend files from `/srv/portal/www`, and
+a reverse proxy that forwards `/api/`, `/fhir/` and `/legacy/` to the backend, adding
+`Via: 1.1 portal-web`) and an application backend on 127.0.0.1:8000 (`api.lua`: a JSON REST API with
+validation, a FHIR Observation view and a "wearable vendor" view of the same data). The database is
+a file per table in `/var/lib/portal` (ten fictional measurements of three patients), readable but
+not writable for the student; both programs log to `/var/log/portal`. `POST /_reset` on
+127.0.0.1:8000 restores the data and empties the logs (used by step setups, not forwarded by the web
+server). The course program `layers COMMAND` shows the first packet of a command layer by layer
+(MAC, IP, port, data, header sizes). Students take a packet to lab.example.org apart (it leaves
+through eth0 to the gateway's MAC), find web server and backend with `netstat`, read the frontend's
+`fetch` call, tell static from dynamic answers by the Server and Via headers, read, create, patch and
+delete measurements (201 + Location, 204), provoke 400, 415 and 422, find out from the two logs who
+refused a request, and read LOINC and UCUM codes from FHIR Observations. Report steps: whom each
+address names, header bytes, roles, URL parts, CRUD, who answered, semantic mapping of a vendor's
+JSON, an Observation.
+
 **Practical 02 in Codespaces.** `python3 p02.py check TASK` (in `labs/practical-02`) runs the
 student's program, measures it, inspects the code with `ast` and prints specific feedback. On
 success it prints a result code such as `P02-THREADS-2.01-QK7M`: the numbers are the measured
@@ -169,7 +188,7 @@ No engine or template changes are needed for a new session. Check modes for shel
   Interactive programs (`less`, `nano`, `vi`, live `top`) cannot be used in the page; Practical 02
   uses a Codespace for them. Each Run in the page is a new shell, so `jobs` and `fg` only see jobs
   started in the same Run.
-- The browser Linux has no connection to any network. Practicals 05 and 06 simulate a ward network
+- The browser Linux has no connection to any network. Practicals 05 to 07 simulate a ward network
   and its servers inside it; real Internet paths (traceroute, public DNS) and HTTPS (no TLS in the
   VM) are explained, measured on the student's own laptop, or worked out by hand.
 - Codespaces need a GitHub account; the free monthly quota of personal accounts is enough for a
