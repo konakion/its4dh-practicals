@@ -1,0 +1,16 @@
+Certificate
+Subject:     CN=archive.example.org
+Names:       archive.example.org
+Issuer:      CN=Example Hospital Issuing CA
+Not before:  2025-07-01
+Not after:   2026-06-30
+Public key:  3d0acf6e
+Signature:   16e082ab2e7f6460
+Certificate
+Subject:     CN=Example Hospital Issuing CA
+Names:       -
+Issuer:      CN=Example Hospital Root CA
+Not before:  2025-01-01
+Not after:   2032-12-31
+Public key:  47a57f8c
+Signature:   0be985e42a0994b5

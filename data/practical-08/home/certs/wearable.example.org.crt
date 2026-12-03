@@ -1,0 +1,16 @@
+Certificate
+Subject:     CN=wearable.example.org
+Names:       wearable.example.org, *.example.org
+Issuer:      CN=Demo Trust TLS CA
+Not before:  2026-09-01
+Not after:   2031-08-31
+Public key:  7ea92192
+Signature:   08ef4a273691982e
+Certificate
+Subject:     CN=Demo Trust TLS CA
+Names:       -
+Issuer:      CN=Demo Trust Root
+Not before:  2024-01-01
+Not after:   2032-12-31
+Public key:  79cc130a
+Signature:   15c8f3c628a3ef5c

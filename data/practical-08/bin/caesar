@@ -1,0 +1,14 @@
+#!/usr/bin/lua
+-- caesar N < FILE      Course program of ITS4DH Practical 08.
+-- The Caesar cipher: shifts every letter of the input N places in the alphabet.
+-- caesar 3 encrypts with the key 3, caesar -3 decrypts again. Digits and signs stay as they are.
+local n = math.tointeger(tonumber(arg[1] or ''))
+if not n or n < -25 or n > 25 then
+  io.stderr:write('usage: caesar N < FILE    shift every letter by N places (N from -25 to 25)\n')
+  os.exit(2)
+end
+local text = io.read('a')
+io.write((text:gsub('%a', function(c)
+  local base = c:match('%l') and 97 or 65
+  return string.char((c:byte() - base + n) % 26 + base)
+end)))

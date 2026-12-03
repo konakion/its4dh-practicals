@@ -1,0 +1,8 @@
+Certificate
+Subject:     CN=Example Hospital Root CA
+Names:       -
+Issuer:      CN=Example Hospital Root CA
+Not before:  2025-01-01
+Not after:   2040-12-31
+Public key:  791e0cff
+Signature:   1593969a23b9e340

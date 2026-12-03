@@ -45,6 +45,44 @@ pairs = {
     'data/practical-07/srv/www/app.js': 'docs/assets/fixtures/p07/app.js',
     'data/practical-07/db/measurements.db': 'docs/assets/fixtures/p07/measurements.db',
     'data/practical-07/db/patients.db': 'docs/assets/fixtures/p07/patients.db',
+    'data/practical-08/bin/caesar': 'docs/assets/fixtures/p08/caesar',
+    'data/practical-08/bin/chain': 'docs/assets/fixtures/p08/chain',
+    'data/practical-08/bin/hmac': 'docs/assets/fixtures/p08/hmac',
+    'data/practical-08/bin/sig': 'docs/assets/fixtures/p08/sig',
+    'data/practical-08/bin/sniff': 'docs/assets/fixtures/p08/sniff',
+    'data/practical-08/bin/tlsget': 'docs/assets/fixtures/p08/tlsget',
+    'data/practical-08/home/certs/archive.example.org.crt': 'docs/assets/fixtures/p08/certs-archive.example.org.crt',
+    'data/practical-08/home/certs/cafe/portal.example.org.crt': 'docs/assets/fixtures/p08/certs-cafe-portal.example.org.crt',
+    'data/practical-08/home/certs/lab.example.org.crt': 'docs/assets/fixtures/p08/certs-lab.example.org.crt',
+    'data/practical-08/home/certs/portal.example.org.crt': 'docs/assets/fixtures/p08/certs-portal.example.org.crt',
+    'data/practical-08/home/certs/results.example.org.crt': 'docs/assets/fixtures/p08/certs-results.example.org.crt',
+    'data/practical-08/home/certs/wearable.example.org.crt': 'docs/assets/fixtures/p08/certs-wearable.example.org.crt',
+    'data/practical-08/home/inbox/intercept.txt': 'docs/assets/fixtures/p08/inbox-intercept.txt',
+    'data/practical-08/home/inbox/note.txt': 'docs/assets/fixtures/p08/inbox-note.txt',
+    'data/practical-08/home/keys/lab.pub': 'docs/assets/fixtures/p08/keys-lab.pub',
+    'data/practical-08/home/keys/ward-lab.key': 'docs/assets/fixtures/p08/keys-ward-lab.key',
+    'data/practical-08/home/keys/ward3.key': 'docs/assets/fixtures/p08/keys-ward3.key',
+    'data/practical-08/home/keys/ward3.pub': 'docs/assets/fixtures/p08/keys-ward3.pub',
+    'data/practical-08/home/letters/discharge.txt': 'docs/assets/fixtures/p08/letters-discharge.txt',
+    'data/practical-08/home/letters/referral.txt': 'docs/assets/fixtures/p08/letters-referral.txt',
+    'data/practical-08/home/results/HMACS': 'docs/assets/fixtures/p08/results-HMACS',
+    'data/practical-08/home/results/P001.txt': 'docs/assets/fixtures/p08/results-P001.txt',
+    'data/practical-08/home/results/P002.txt': 'docs/assets/fixtures/p08/results-P002.txt',
+    'data/practical-08/home/results/P003.txt': 'docs/assets/fixtures/p08/results-P003.txt',
+    'data/practical-08/home/results/SHA256SUMS': 'docs/assets/fixtures/p08/results-SHA256SUMS',
+    'data/practical-08/home/signed/report-P001.txt': 'docs/assets/fixtures/p08/signed-report-P001.txt',
+    'data/practical-08/home/signed/report-P001.txt.sig': 'docs/assets/fixtures/p08/signed-report-P001.txt.sig',
+    'data/practical-08/home/signed/report-P002.txt': 'docs/assets/fixtures/p08/signed-report-P002.txt',
+    'data/practical-08/home/signed/report-P002.txt.sig': 'docs/assets/fixtures/p08/signed-report-P002.txt.sig',
+    'data/practical-08/home/signed/report-P003.txt': 'docs/assets/fixtures/p08/signed-report-P003.txt',
+    'data/practical-08/home/signed/report-P003.txt.sig': 'docs/assets/fixtures/p08/signed-report-P003.txt.sig',
+    'data/practical-08/lib/wardcrypto.lua': 'docs/assets/fixtures/p08/wardcrypto.lua',
+    'data/practical-08/srv/app.lua': 'docs/assets/fixtures/p08/app.lua',
+    'data/practical-08/srv/edge.lua': 'docs/assets/fixtures/p08/edge.lua',
+    'data/practical-08/srv/portal.chain': 'docs/assets/fixtures/p08/portal.chain',
+    'data/practical-08/srv/portal.key': 'docs/assets/fixtures/p08/portal.key',
+    'data/practical-08/trust/demo-root.crt': 'docs/assets/fixtures/p08/demo-root.crt',
+    'data/practical-08/trust/hospital-root.crt': 'docs/assets/fixtures/p08/hospital-root.crt',
 }
 for source, copy in pairs.items():
     assert sha(ROOT / source) == sha(ROOT / copy), f'{copy} differs from {source}'
@@ -68,6 +106,15 @@ pats = {json.loads(l)['id'] for l in (ROOT / 'data/practical-07/db/patients.db')
 assert len(meas) == 10 and pats == {'P001', 'P002', 'P003'} and all(m['patientId'] in pats for m in meas)
 assert [m['value'] for m in meas if m['patientId'] == 'P001' and m['measurement'] == 'heart_rate'] == [72, 75, 71, 74]
 assert [m['value'] for m in meas if m['patientId'] == 'P002' and m['measurement'] == 'heart_rate'][-1] == 91
+
+# Practical 08: SHA256SUMS lists the lab's originals, so exactly P002.txt (changed on the way) fails;
+# the three fictional patients of the portal match Practicals 07 and 08.
+P8 = ROOT / 'data/practical-08/home'
+listed = dict(reversed(l.split('  ')) for l in (P8 / 'results/SHA256SUMS').read_text().splitlines())
+assert [f for f, h in listed.items() if sha(P8 / 'results' / f) != h] == ['P002.txt']
+assert 'CRITICAL' not in (P8 / 'results/P002.txt').read_text()
+app = (ROOT / 'data/practical-08/srv/app.lua').read_text()
+assert all(f'"name":"{n}"' in app for n in ['Mara Weber', 'Aylin Demir', 'Jonas Berg'])
 
 # 3. Every ready practical in the registry has its page, its content file and its course files,
 #    and the Linux image matches its manifest.
@@ -101,5 +148,5 @@ for name in ['p02.py', 'starter/sequential.py', 'starter/threaded.py', 'starter/
     assert (LAB / name).is_file(), f'labs/practical-02/{name}'
 
 print('PASS: datasets unchanged (8/4 and 1000/100 records, 50 refused, 50 timeouts, 100 devices; 10 portal measurements); '
-      f'browser copies identical; practicals ready: {", ".join(ready)}; Linux image matches manifest; '
+      f'browser copies identical; Practical 08 checksums (only P002.txt changed); practicals ready: {", ".join(ready)}; Linux image matches manifest; '
       'theme assets and Practical 02 lab present')

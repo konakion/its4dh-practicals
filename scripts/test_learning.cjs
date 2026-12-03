@@ -547,4 +547,76 @@ if (READY.some(s => s.slug === 'practical-07')) {
   assert.equal(rows.length, 10);
   console.log(`PASS 9 practical-07: ${answers} answers through the page's verify() (wrong answers explained); header sizes, URL parts, CRUD codes, FHIR codes and the report values recomputed from the data`);
 }
+if (READY.some(s => s.slug === 'practical-08')) {
+  const CASES = require('./cases/practical-08.cjs');
+  const window = load('practical-08');
+  const { parseResult, parseNumber } = window.ITS4DH;
+  const C = window.PRACTICAL;
+  const ctx = { saved: id => (CASES.saved || {})[id] || null, parse: parseResult, number: parseNumber };
+  let answers = 0;
+  for (const ch of C.chapters) for (const st of ch.steps) {
+    if (st.mode !== 'report') continue;
+    const id = `${ch.id}/${st.id}`, cases = CASES[id];
+    assert(cases, `${id}: no test cases`);
+    for (const [v, re] of cases.wrong) {
+      const r = st.verify(v, ctx);
+      assert(!r.ok, `${id}: wrong answer accepted: ${JSON.stringify(v)}`);
+      assert.match(r.msg, re, `${id}: feedback for ${JSON.stringify(v)}`);
+      answers++;
+    }
+    for (const v of cases.alts.concat([cases.model])) {
+      const r = st.verify(v, ctx);
+      assert(r.ok, `${id}: correct answer rejected: ${JSON.stringify(v)}: ${r.msg}`);
+      answers++;
+    }
+  }
+  // Recompute the data with independent code (Node's crypto and BigInt), not with wardcrypto.lua.
+  const crypto = require('node:crypto');
+  const D = path.join(ROOT, 'data', 'practical-08');
+  const rd = p => fs.readFileSync(path.join(D, p), 'utf8');
+  const caesar = (t, n) => t.replace(/[a-z]/gi, c => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - b + n) % 26 + 26) % 26 + b); });
+  assert.equal(caesar(rd('home/inbox/note.txt'), -3).trim(), 'Room 14: patient P002 is allergic to penicillin.');
+  const hits = [...Array(25)].map((_, k) => caesar(rd('home/inbox/intercept.txt'), -(k + 1))).filter(t => t.includes('patient'));
+  assert.equal(hits.length, 1);
+  // SHA-256 and HMAC-SHA256 of the lab results: only P002.txt differs from what the lab sent
+  const key = rd('home/keys/ward-lab.key').replace(/\n$/, '');
+  const list = f => Object.fromEntries(rd('home/results/' + f).trim().split('\n').map(l => l.split('  ').reverse()));
+  const sums = list('SHA256SUMS'), tags = list('HMACS');
+  for (const f of ['P001.txt', 'P002.txt', 'P003.txt']) {
+    const data = fs.readFileSync(path.join(D, 'home/results', f));
+    assert.equal(crypto.createHash('sha256').update(data).digest('hex') === sums[f], f !== 'P002.txt', `SHA-256 of ${f}`);
+    assert.equal(crypto.createHmac('sha256', key).update(data).digest('hex') === tags[f], f !== 'P002.txt', `HMAC of ${f}`);
+  }
+  // the example outputs that show a hash or a tag
+  const ex = id => { const [c, s] = id.split('/'); return C.chapters.find(x => x.id === c).steps.find(x => x.id === s).example.out; };
+  assert(ex('hash/avalanche').startsWith(crypto.createHash('sha256').update('potassium 4.1').digest('hex')));
+  assert(ex('hash/hmac').startsWith(crypto.createHmac('sha256', key).update(fs.readFileSync(path.join(D, 'home/results/P001.txt'))).digest('hex')));
+  // Diffie-Hellman with p = 23, g = 5
+  const pw = (b, e, m) => { let r = 1n; b = BigInt(b) % BigInt(m); e = BigInt(e); m = BigInt(m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; };
+  assert.equal(pw(5, 6, 23), 8n); assert.equal(pw(5, 15, 23), 19n); assert.equal(pw(19, 6, 23), 2n); assert.equal(pw(8, 15, 23), 2n);
+  assert.deepEqual([...Array(22)].map((_, i) => i + 1).filter(x => pw(5, x, 23) === 19n), [15]);
+  assert(CASES['challenge/report'].alts[0].includes(`secret=${pw(19, 9, 23)}`));
+  // Schnorr signatures in the toy group, verified with BigInt: reports and certificates
+  const P = 2147483579n, Q = 1073741789n, G = 4n;
+  const hnum = s => (BigInt('0x' + crypto.createHash('sha256').update(s).digest('hex').slice(0, 16)) & 0x7fffffffffffffffn) % Q;
+  const hex8 = x => x.toString(16).padStart(8, '0');
+  const verify = (y, msg, sig) => { const e = BigInt('0x' + sig.slice(0, 8)), s = BigInt('0x' + sig.slice(8)); const r = pw(G, s, P) * pw(y, (Q - e) % Q, P) % P; return hnum(hex8(r) + msg) === e; };
+  const lab = BigInt('0x' + rd('home/keys/lab.pub').match(/public: (\w+)/)[1]);
+  for (const f of ['report-P001.txt', 'report-P002.txt', 'report-P003.txt']) {
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(D, 'home/signed', f))).digest('hex');
+    assert.equal(verify(lab, digest, rd('home/signed/' + f + '.sig').match(/signature: (\w+)/)[1]), f !== 'report-P003.txt', `signature of ${f}`);
+  }
+  const certs = t => t.split(/(?=^Certificate$)/m).map(c => ({ body: c.slice(0, c.indexOf('Signature:')), sig: c.match(/Signature:\s+(\w+)/)[1], key: BigInt('0x' + c.match(/Public key:\s+(\w+)/)[1]), subject: c.match(/Subject:\s+CN=(.+)/)[1], issuer: c.match(/Issuer:\s+CN=(.+)/)[1], until: c.match(/Not after:\s+(\S+)/)[1] }));
+  const roots = Object.fromEntries(['hospital-root.crt', 'demo-root.crt'].map(f => certs(rd('trust/' + f))[0]).map(c => [c.subject, c]));
+  const signedBy = (c, by) => verify(by.key, c.body, c.sig);
+  const [pl, pi] = certs(rd('home/certs/portal.example.org.crt'));
+  assert(signedBy(pl, pi) && signedBy(pi, roots[pi.issuer]), 'portal chain');
+  const [ll, li] = certs(rd('home/certs/lab.example.org.crt'));
+  assert(signedBy(ll, li) && signedBy(li, roots[li.issuer]), 'lab chain');
+  assert.equal(certs(rd('home/certs/archive.example.org.crt'))[0].until, '2026-06-30');
+  assert(!signedBy(certs(rd('home/certs/wearable.example.org.crt'))[0], li), 'wearable certificate changed after signing');
+  assert(!roots[certs(rd('home/certs/cafe/portal.example.org.crt'))[1].subject], 'café root not trusted');
+  assert.equal(rd('srv/portal.chain'), rd('home/certs/portal.example.org.crt'));
+  console.log(`PASS 10 practical-08: ${answers} answers through the page's verify() (wrong answers explained); Caesar, SHA-256, HMAC, Diffie-Hellman, signatures and certificate chains recomputed with Node's crypto and BigInt`);
+}
 console.log('PASS: all learning tests');

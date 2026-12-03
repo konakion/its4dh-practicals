@@ -15,6 +15,7 @@ Public site: https://konakion.github.io/its4dh-practicals/
 | Practical 05 | Networks & the Internet | ready |
 | Practical 06 | Transport & the Web | ready |
 | Practical 07 | Web applications & APIs | ready |
+| Practical 08 | Secure web communication | ready |
 
 ## How it works
 
@@ -114,6 +115,29 @@ refused a request, and read LOINC and UCUM codes from FHIR Observations. Report 
 address names, header bytes, roles, URL parts, CRUD, who answered, semantic mapping of a vendor's
 JSON, an Observation.
 
+**Practical 08** follows Lecture 8 (Secret, Proven, Delivered) on the same Ward 3 laptop. The VM has
+no TLS library, so the course programs use `wardcrypto.lua` (installed as a Lua module in `boot`):
+real SHA-256 and HMAC-SHA256, and a toy 31-bit group for Diffie-Hellman, Schnorr signatures,
+certificates and "ward-TLS", a teaching model of the TLS 1.3 handshake (key shares, encrypted
+Certificate, CertificateVerify, Finished, records with HMAC tags; a toy stream cipher stands in for
+AES-GCM). The text says so wherever it matters. `boot` starts an edge server on 192.0.2.80:443
+(`edge.lua`, run by root, owns the private key in `/srv/edge`): ward-TLS, then a reverse proxy with
+round robin, a health check and `X-Forwarded-For` to two application servers on 127.0.0.1:8001 and
+8002 (`app.lua`, run as student so that a task can stop one; PID files in `/run/portal`), and on
+port 80 a redirect to https. Course programs: `caesar`, `hmac`, `sig` (sign/verify), `chain`
+(certificate chain against the trust store `/etc/ward-trust`), `tlsget` (HTTPS client with `-v`,
+`-i`, cookie file and POST) and `sniff` (copy from Practical 06 that waits 7 s instead of 3).
+Students decrypt and brute-force Caesar, find a manipulated lab result with `sha256sum -c`, see why an
+attacker can recompute a plain hash and use HMAC instead, do Diffie-Hellman with `bc` (p = 23) and
+play Eve, verify and create signatures, check chains that fail for four different reasons, watch the
+handshake, sniff ciphertext on port 443 and plain patient data on the inner hop, and watch round
+robin, a crashed server, X-Forwarded-For and a login lost between two servers. Report steps: key
+spaces, the limit of plain hashes, Eve and Mallory, key roles of signatures, broken chains, where
+data is readable, what an observer still sees (IP, port, sizes, SNI unless ECH), fixes for sessions,
+a real handshake with `curl -v` on the student's laptop, and model versus real TLS. The practice
+certificates are valid until 2031 so that the practical keeps working; the text mentions that real
+server certificates last at most 200 days since March 2026.
+
 **Practical 02 in Codespaces.** `python3 p02.py check TASK` (in `labs/practical-02`) runs the
 student's program, measures it, inspects the code with `ast` and prints specific feedback. On
 success it prints a result code such as `P02-THREADS-2.01-QK7M`: the numbers are the measured
@@ -188,9 +212,12 @@ No engine or template changes are needed for a new session. Check modes for shel
   Interactive programs (`less`, `nano`, `vi`, live `top`) cannot be used in the page; Practical 02
   uses a Codespace for them. Each Run in the page is a new shell, so `jobs` and `fg` only see jobs
   started in the same Run.
-- The browser Linux has no connection to any network. Practicals 05 to 07 simulate a ward network
-  and its servers inside it; real Internet paths (traceroute, public DNS) and HTTPS (no TLS in the
-  VM) are explained, measured on the student's own laptop, or worked out by hand.
+- The browser Linux has no connection to any network. Practicals 05 to 08 simulate a ward network
+  and its servers inside it; real Internet paths (traceroute, public DNS) and real HTTPS (no TLS in
+  the VM) are explained, measured on the student's own laptop, or worked out by hand. Practical 08
+  uses a teaching model of TLS with toy key sizes; it is labelled as such and is not secure.
+- A ward-TLS request takes about 1 to 3 seconds in the browser Linux (SHA-256 in Lua is slow under
+  emulation), so the load-balancing tasks use at most three requests per command.
 - Codespaces need a GitHub account; the free monthly quota of personal accounts is enough for a
   practical, but students should stop their Codespace afterwards.
 - Measured times in Practical 02 depend on the machine. The checker accepts ranges, not fixed values;

@@ -1,4 +1,40 @@
-# Verification, 29 November 2026
+# Verification, 3 December 2026
+
+Extension of the lab with Practical 08 (Secure web communication), matching Lecture 8 (Pillar II,
+week 4: Secret, Proven, Delivered): 8 chapters, 28 exercises (18 in the browser Linux, 10 report
+steps, 2 of them on the student's own laptop), 8 quizzes, cheat sheet (`cheatsheet/secure-web.html`
+and `08_Secure_Web_Communication_Cheat_Sheet_ITS4DH.pdf`). No engine changes; Practicals 01 to 07
+are unchanged. New course files (38 byte copies in `data/practical-08` and `docs/assets/fixtures/p08`):
+`wardcrypto.lua` (SHA-256, HMAC, toy 31-bit group, Schnorr signatures, certificate chains, ward-TLS
+records), the course programs `caesar`, `hmac`, `sig`, `chain`, `tlsget` and `sniff` (Practical 06
+copy, waits 7 s instead of 3), the servers `edge.lua` and `app.lua`, the portal's key and chain, two
+trusted roots, and the student's files (encrypted notes, lab results with SHA256SUMS and HMACS,
+keys, signed reports, letters, six certificate chains).
+
+## Practical 08, automated results
+
+| Check | Result |
+|---|---|
+| `python3 scripts/check.py` | PASS: all 38 Practical 08 files byte-identical in `data/practical-08` and `docs/assets/fixtures/p08`; exactly P002.txt differs from SHA256SUMS; the three fictional patients match Practical 07; eight ready sessions |
+| `node scripts/test_learning.cjs` (as a normal user) | PASS, all sections: structure of 8 sessions; Practical 08: 8 chapters, 28 exercises, Learn texts within 25 to 85 words, 40 answers through the page's `verify()` with the expected feedback; independently of the Lua code, with Node's `crypto` and `BigInt`: Caesar plaintexts, SHA-256 and HMAC of the three results (only P002 fails), the hash and tag shown in examples, all Diffie-Hellman numbers (8, 19, 2, Eve finds 15, challenge secret 10), the three lab signatures (only P003 fails) and the certificate chains (portal and lab trusted, wearable signature broken, archive expired, café root not trusted) |
+| `mkdocs build --strict`, `scripts/check_site.py` | PASS: 11 pages, 70 local links and assets under `/its4dh-practicals/` |
+| `ONLY=practical-08 node scripts/test_course_browser.cjs` | ALL PASS, 41 checks: 18 example outputs reproduced in the browser Linux (key shares, ports, PIDs and log times masked); 18 shell exercises with their wrong, alternative and model solutions through the page; 10 report steps with wrong and correct answers; 8 quizzes; progress 36 of 36 after reload, completion page, 390/768 px layout, keyboard, Restart Linux |
+| Mutation check | Adding `*.example.org` to the portal certificate after signing fails test_learning ("portal chain") |
+| Not run this time | The full browser test of Practicals 01 to 07 (only the overview pages, which list all eight sessions) |
+
+Measured in the browser Linux while designing: BusyBox has `sha256sum`, `bc` and `xxd`, but no
+`openssl`; Lua 5.4 has LuaSocket. SHA-256 in Lua runs at about 7 ms per block under emulation, so
+ward-TLS uses a toy stream cipher for the records (HMAC tags stay real) and cached HMAC key states; a
+request takes about 1 s warm and up to 3 s right after a reset. Commands are stopped after 10 s, so
+the load-balancing steps use at most three requests per command and their checks compare with a
+fixed expected output instead of running the requests a second time. `sniff` around a ward-TLS
+request takes 5 to 6 s. The application servers run as `student` and write PID files to
+`/run/portal`; the step setups of chapters 5 and 6 restart a stopped server, because Reset exercise
+runs the setup but does not restore the snapshot. The certificates are valid until 2031 (the
+expired one ended on 2026-06-30), because `chain` compares with the VM's date, which is the real
+date.
+
+# Previous verification, 29 November 2026 (Practical 07)
 
 Extension of the lab with Practical 07 (Web applications & APIs), matching Lecture 7 (Pillar II,
 week 3): 7 chapters, 26 exercises (18 in the browser Linux, 8 report steps), 7 quizzes, cheat sheet

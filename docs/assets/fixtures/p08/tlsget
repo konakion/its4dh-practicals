@@ -1,0 +1,114 @@
+#!/usr/bin/lua
+-- tlsget [-v] [-i] [-c JAR] [-d DATA] https://HOST/PATH      Course program of ITS4DH Practical 08.
+-- A small HTTPS client for the practice network. The laptop's Linux has no TLS library, so the
+-- portal speaks "ward-TLS": the real steps of the TLS 1.3 handshake (key shares, certificate,
+-- CertificateVerify, Finished, encrypted records) with toy key sizes. Not secure: for learning.
+--   -v  show the handshake        -i  show the response headers too
+--   -c  cookie file (read and written, like a browser's cookie jar)
+--   -d  send DATA with POST (form data, for example user=lang)
+-- Everything is printed on standard output.
+local C = require('wardcrypto')
+local socket = require('socket')
+local verbose, include, jar, data, url = false, false, nil, nil, nil
+local i = 1
+while arg[i] do
+  local a = arg[i]
+  if a == '-v' then verbose = true
+  elseif a == '-i' then include = true
+  elseif a == '-vi' or a == '-iv' then verbose, include = true, true
+  elseif a == '-c' then i = i + 1 jar = arg[i]
+  elseif a == '-d' then i = i + 1 data = arg[i]
+  elseif not url and not a:match('^%-') then url = a
+  else io.stderr:write('tlsget: unknown option ', a, '\n') os.exit(2) end
+  i = i + 1
+end
+if not url then
+  io.stderr:write('usage: tlsget [-v] [-i] [-c JAR] [-d DATA] https://HOST/PATH\n') os.exit(2)
+end
+local host, path = url:match('^https://([%w%.%-]+)(/?.*)$')
+if not host then
+  if url:match('^http://') then io.stderr:write('tlsget: only https:// addresses; for http:// use curl\n')
+  else io.stderr:write('tlsget: the address must start with https://\n') end
+  os.exit(2)
+end
+if path == '' then path = '/' end
+local function say(s) if verbose then print(s) end end
+local function die(msg) io.stderr:write('tlsget: ', msg, '\n') os.exit(1) end
+
+local ip = socket.dns.toip(host)
+if not ip then die('cannot find the address of ' .. host) end
+say(('* connecting to %s (%s) port 443'):format(host, ip))
+local s = socket.tcp()
+s:settimeout(8)
+if not s:connect(ip, 443) then die(('nobody answers on %s port 443'):format(ip)) end
+
+-- ClientHello: the server name and our half of the Diffie-Hellman exchange, in plain text
+local a = C.randomexp()
+local A = C.powmod(C.G, a, C.P)
+local hello = ('ClientHello ward-tls/1 sni=%s share=%d'):format(host, A)
+s:send(hello .. '\n')
+say('> ClientHello        server name ' .. host .. ', key share ' .. A)
+local shello = s:receive('*l')
+if not shello then die('the server closed the connection') end
+if shello:match('^ALERT') then die('the server refused: ' .. shello:sub(7)) end
+local B = math.tointeger(tonumber(shello:match('^ServerHello ward%-tls/1 share=(%d+)$') or ''))
+if not B then die('no ServerHello') end
+say('< ServerHello        key share ' .. B)
+local t = hello .. '\n' .. shello .. '\n'
+local k = C.derive(C.powmod(B, a, C.P), t)
+say('* both sides compute the same secret from the two key shares; the secret itself never travels')
+local sc, cc = 0, 0
+local function recv() local m, err = C.open(k.s, sc, function(n) return s:receive(n) end) sc = sc + 1 if not m then die(err) end return m end
+local function send(plain) s:send(C.seal(k.c, cc, plain)) cc = cc + 1 end
+
+-- Certificate, CertificateVerify, Finished: all encrypted already
+local chaintext = recv()
+local certs = C.splitcerts(chaintext)
+local leaf = certs[1] or {}
+say(('< Certificate        (encrypted) %s, issued by %s'):format(leaf.subject or '?', leaf.issuer or '?'))
+local ok, steps, why = C.checkchain(certs, host)
+if not ok then die('certificate not trusted: ' .. why) end
+local names = {}
+for _, st in ipairs(steps) do names[#names + 1] = st.cert.subject end
+names[#names + 1] = steps[#steps].by.subject
+say('* chain: ' .. table.concat(names, ' < ') .. ' (in the trust store): trusted for ' .. host)
+t = t .. chaintext
+local proof = recv()
+if not C.verify(leaf.key, C.hex(C.sha256(t)), proof) then die('CertificateVerify: the server does not own the key in its certificate') end
+say('< CertificateVerify  (encrypted) signature over the handshake so far: ok, the server owns the key')
+t = t .. proof
+local fin = recv()
+if fin ~= C.hex(C.hmac(k.secret, 'server finished' .. t)) then die('server Finished does not match: the handshake was changed') end
+say('< Finished           (encrypted) the handshake arrived unchanged')
+t = t .. fin
+send(C.hex(C.hmac(k.secret, 'client finished' .. t)))
+say('> Finished           (encrypted)')
+
+-- the HTTP request and the response, as encrypted records
+local cookie
+if jar then
+  local f = io.open(jar, 'r')
+  if f then cookie = f:read('l') f:close() end
+end
+local req = { (data and 'POST ' or 'GET ') .. path .. ' HTTP/1.1', 'Host: ' .. host, 'User-Agent: tlsget/1' }
+if cookie and cookie ~= '' then req[#req + 1] = 'Cookie: ' .. cookie end
+if data then
+  req[#req + 1] = 'Content-Type: application/x-www-form-urlencoded'
+  req[#req + 1] = 'Content-Length: ' .. #data
+end
+req[#req + 1] = 'Connection: close'
+local reqtext = table.concat(req, '\r\n') .. '\r\n\r\n' .. (data or '')
+send(reqtext)
+say(('> %s %s             (encrypted, %d bytes)'):format(data and 'POST' or 'GET', path, #reqtext))
+local answer = recv()
+s:close()
+local headtext, body = answer:match('^(.-)\r\n\r\n(.*)$')
+headtext, body = headtext or answer, body or ''
+say(('< %s  (encrypted, %d bytes)'):format(headtext:match('^HTTP/1%.1 (%d+ [^\r\n]*)') or '?', #answer))
+if jar then
+  local sc = headtext:match('\r\n[Ss]et%-[Cc]ookie: ([^;\r\n]+)')
+  if sc then local f = io.open(jar, 'w') if f then f:write(sc, '\n') f:close() end end
+end
+if verbose then print('') end
+if include then io.write(headtext:gsub('\r\n', '\n'), '\n\n') end
+io.write(body)

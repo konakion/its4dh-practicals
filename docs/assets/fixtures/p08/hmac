@@ -1,0 +1,19 @@
+#!/usr/bin/lua
+-- hmac KEYFILE FILE ...     Course program of ITS4DH Practical 08.
+-- Prints the HMAC-SHA256 of each FILE with the secret key in KEYFILE, in the same layout as
+-- sha256sum. Same algorithm as openssl dgst -sha256 -hmac: only who has the key can compute it.
+local C = require('wardcrypto')
+if #arg < 2 then
+  io.stderr:write('usage: hmac KEYFILE FILE ...    HMAC-SHA256 of each FILE with the key in KEYFILE\n')
+  os.exit(2)
+end
+local key = C.readfile(arg[1])
+if not key then io.stderr:write('hmac: cannot read the key file ', arg[1], '\n') os.exit(1) end
+key = key:gsub('\n$', '')
+local status = 0
+for i = 2, #arg do
+  local data = C.readfile(arg[i])
+  if data then print(C.hex(C.hmac(key, data)) .. '  ' .. arg[i])
+  else io.stderr:write('hmac: ', arg[i], ': No such file or directory\n') status = 1 end
+end
+os.exit(status)

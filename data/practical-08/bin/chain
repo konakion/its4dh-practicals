@@ -1,0 +1,25 @@
+#!/usr/bin/lua
+-- chain HOST [FILE]     Course program of ITS4DH Practical 08.
+-- Checks the certificates a server sent, as a browser does: every signature up to a root in the
+-- trust store (/etc/ward-trust), the validity dates, and the name. FILE defaults to
+-- ~/certs/HOST.crt, where the certificates the servers sent were saved.
+local C = require('wardcrypto')
+local host = arg[1]
+if not host then io.stderr:write('usage: chain HOST [FILE]    check the certificate chain a server sent\n') os.exit(2) end
+local file = arg[2] or (os.getenv('HOME') .. '/certs/' .. host .. '.crt')
+local text = C.readfile(file)
+if not text then io.stderr:write('chain: ', file, ': No such file or directory\n') os.exit(1) end
+local certs = C.splitcerts(text)
+local ok, steps, why = C.checkchain(certs, host)
+local shown = file:gsub('^' .. (os.getenv('HOME') or '~'):gsub('%p', '%%%0'), '~')
+print(('certificates for %s from %s'):format(host, shown))
+for n, st in ipairs(steps) do
+  local c = st.cert
+  print(('%d  %-28s signed by %-28s %s'):format(n, c.subject or '?', c.issuer or '?',
+    not st.by and 'issuer not trusted' or (st.sigok and 'signature ok' or 'signature WRONG')))
+  local names = #c.names > 0 and ('for ' .. table.concat(c.names, ', ') .. ', ') or ''
+  print(('   %svalid %s to %s%s'):format(names, c['Not before'] or '?', c['Not after'] or '?', st.dateok and '' or ': EXPIRED or not yet valid'))
+end
+local last = steps[#steps]
+if last and last.root then print(('   %-28s in the trust store'):format(last.by.subject)) end
+if ok then print('result: trusted for ' .. host) else print('result: NOT trusted: ' .. why) end

@@ -1,0 +1,16 @@
+Certificate
+Subject:     CN=lab.example.org
+Names:       lab.example.org
+Issuer:      CN=Demo Trust TLS CA
+Not before:  2026-09-01
+Not after:   2031-08-31
+Public key:  14033351
+Signature:   3178b28813f395d6
+Certificate
+Subject:     CN=Demo Trust TLS CA
+Names:       -
+Issuer:      CN=Demo Trust Root
+Not before:  2024-01-01
+Not after:   2032-12-31
+Public key:  79cc130a
+Signature:   15c8f3c628a3ef5c

@@ -1,0 +1,16 @@
+Certificate
+Subject:     CN=portal.example.org
+Names:       portal.example.org
+Issuer:      CN=FreeWiFi Gateway CA
+Not before:  2026-11-01
+Not after:   2027-10-31
+Public key:  21244a1f
+Signature:   222eb5c31b914e6a
+Certificate
+Subject:     CN=FreeWiFi Gateway CA
+Names:       -
+Issuer:      CN=FreeWiFi Gateway CA
+Not before:  2026-01-01
+Not after:   2036-12-31
+Public key:  700d9586
+Signature:   1e7085cf2f49b7ee

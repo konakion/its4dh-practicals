@@ -26,5 +26,7 @@ window.ITS4DH_LAB = {
       subtitle: 'Find out who listens on which port, watch the TCP handshake, talk HTTP by hand to a patient portal, and see why it needs HTTPS.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
     { id: 'its4dh-p07', slug: 'practical-07', number: 'Practical 07', title: 'Web applications & APIs', navTitle: 'Web applications & APIs',
       subtitle: 'Follow one request through every layer, open up a patient portal into web server, backend and database, and read, write and break its REST API.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
+    { id: 'its4dh-p08', slug: 'practical-08', number: 'Practical 08', title: 'Secure web communication', navTitle: 'Secure web communication',
+      subtitle: 'Encrypt, hash and sign, agree on a key in public, check a chain of certificates, watch a TLS handshake, and find out where patient data is readable behind a load balancer.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
   ],
 };

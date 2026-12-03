@@ -1,0 +1,36 @@
+#!/usr/bin/lua
+-- sig sign KEYFILE FILE        sign FILE with a private key; writes FILE.sig
+-- sig verify PUBFILE FILE      check FILE.sig with the signer's public key
+-- Course program of ITS4DH Practical 08. Schnorr signatures over SHA-256 with TOY key sizes
+-- (31 bits): the steps are real, the numbers are far too small for real security.
+local C = require('wardcrypto')
+local cmd, keyfile, file = arg[1], arg[2], arg[3]
+local function usage()
+  io.stderr:write('usage: sig sign KEYFILE FILE      sign FILE with your private key (writes FILE.sig)\n' ..
+                  '       sig verify PUBFILE FILE    check FILE.sig with the public key of the signer\n')
+  os.exit(2)
+end
+if (cmd ~= 'sign' and cmd ~= 'verify') or not file then usage() end
+local key, err = C.readkey(keyfile)
+if not key then io.stderr:write('sig: ', err, '\n') os.exit(1) end
+local data = C.readfile(file)
+if not data then io.stderr:write('sig: ', file, ': No such file or directory\n') os.exit(1) end
+local digest = C.hex(C.sha256(data))
+local shown = file:match('[^/]+$')   -- the file name without its folder
+if cmd == 'sign' then
+  if not key.private then io.stderr:write('sig: ', keyfile, ' is a public key. Signing needs the private key.\n') os.exit(1) end
+  local s = C.sign(key.private, digest)
+  local f = io.open(file .. '.sig', 'w')
+  if not f then io.stderr:write('sig: cannot write ', file, '.sig\n') os.exit(1) end
+  f:write('signer: ', key.name or '?', '\nsignature: ', s, '\n') f:close()
+  print(('signed %s as %s: %s.sig written'):format(shown, key.name or '?', shown))
+  os.exit(0)
+end
+local sigtext = C.readfile(file .. '.sig')
+if not sigtext then io.stderr:write('sig: there is no signature file ', file, '.sig\n') os.exit(1) end
+local s = sigtext:match('signature: (%x+)')
+if C.verify(key.public, digest, s) then
+  print(('Good signature: %s was signed by %s and has not changed since.'):format(shown, key.name or '?'))
+else
+  print(('BAD signature: %s was not signed by %s, or it changed after signing.'):format(shown, key.name or '?'))
+end

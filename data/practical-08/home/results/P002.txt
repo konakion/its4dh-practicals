@@ -1,0 +1,3 @@
+Example Lab, result for P002 (Aylin Demir)
+potassium 4.2 mmol/l
+sodium 141 mmol/l

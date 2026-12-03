@@ -1,0 +1,3 @@
+Example Lab, result for P001 (Mara Weber)
+potassium 4.1 mmol/l
+sodium 139 mmol/l
