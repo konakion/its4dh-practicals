@@ -1035,7 +1035,7 @@
         : (C.done && C.done.lead) || 'You investigated the upload incident with nothing but a terminal. These are the commands you used today.' }));
     const heads = (C.done && C.done.columns) || ['Command', 'What it does'];
     const table = h('table', { class: 'summary' }, h('thead', {}, h('tr', {}, heads.map(t => h('th', { scope: 'col', text: t })))),
-      h('tbody', {}, C.summary.map(([c, d]) => h('tr', {}, h('td', {}, C.done.plain ? h('strong', { text: c }) : h('code', { text: c })), h('td', { text: d })))));
+      h('tbody', {}, C.summary.map(([c, d]) => h('tr', {}, h('td', {}, C.done && C.done.plain ? h('strong', { text: c }) : h('code', { text: c })), h('td', { text: d })))));
     art.append(table);
     if (C.done && C.done.recap) art.append(h('h2', { text: 'The big ideas' }), h('ul', { class: 'recap' }, C.done.recap.map(t => h('li', {}, rich(t)))));
 
