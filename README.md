@@ -16,6 +16,7 @@ Public site: https://konakion.github.io/its4dh-practicals/
 | Practical 06 | Transport & the Web | ready |
 | Practical 07 | Web applications & APIs | ready |
 | Practical 08 | Secure web communication | ready |
+| Practical 09 | From requirements to architecture | ready |
 
 ## How it works
 
@@ -138,6 +139,22 @@ a real handshake with `curl -v` on the student's laptop, and model versus real T
 certificates are valid until 2031 so that the practical keeps working; the text mentions that real
 server certificates last at most 200 days since March 2026.
 
+**Practical 09** follows Lecture 9 (Pillar III, week 1: requirements, BPMN, UML sequence diagrams,
+architecture, synchronous and asynchronous communication) and continues the lecture's in-class
+exercise: telemonitoring of 300 patients after discharge with heart failure (weight, blood
+pressure and a questionnaire on a home tablet). It needs **no Linux**: every step is a report step
+or the new `queue` mode, so the page does not start the VM and shows no Linux badge. Diagrams are
+static SVG drawn by small helpers in `practical-09.js` (`example.figure`, `step.figure`,
+`intro.figure`). Students classify requirements, make vague ones testable and trace design
+decisions to IDs; name BPMN symbols, complete the lecture's starter model at five places, predict
+where four tokens end and find four modelling mistakes; read sync, async and reply arrows, order the
+messages of a submission so that 201 follows the database's ok, and complete an `alt` fragment
+(400, 503); assign responsibilities to components, choose an architecture for a team of three with
+requirement IDs, and see what a timeout hides; choose sync or async for six connections, compute
+chain availability (98.41 % versus 99.40 %, with the assumptions), run a message queue through a
+morning (peak, durable restart, empty queue), name what a durable queue still does not guarantee,
+and review NFR2 through all views. Rule R1 and all numbers are invented teaching values.
+
 **Practical 02 in Codespaces.** `python3 p02.py check TASK` (in `labs/practical-02`) runs the
 student's program, measures it, inspects the code with `ast` and prints specific feedback. On
 success it prints a result code such as `P02-THREADS-2.01-QK7M`: the numbers are the measured
@@ -203,7 +220,12 @@ GitHub Pages and only runs when started manually.
    `test_learning.cjs` and `test_course_browser.cjs` pick up every ready session from the registry
    automatically. Run all checks above and look at the screenshots.
 
-No engine or template changes are needed for a new session. Check modes for shell steps: `lines`,
+No engine or template changes are needed for a new session. A session whose steps all have a `mode`
+(`report`, `interleave`, `queue`) starts no Linux and needs no `files` (Practical 09). Diagrams:
+`example.figure`, `step.figure` (shown under the task) and `intro.figure` (instead of the terminal
+on the welcome page) take a static SVG string written by the author. The `queue` mode simulates a
+producer, a broker and a consumer in whole seconds (`step.queue: { rate, speed, cap, speeds }`);
+`window.ITS4DH.queue.run(cfg, actions)` replays a run in the tests. Check modes for shell steps: `lines`,
 `number`, `names`, `lineset`, `numbers` (measured values with a tolerance `tol`) or a `state` probe.
 
 ## Limitations

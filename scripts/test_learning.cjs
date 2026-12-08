@@ -619,4 +619,51 @@ if (READY.some(s => s.slug === 'practical-08')) {
   assert.equal(rd('srv/portal.chain'), rd('home/certs/portal.example.org.crt'));
   console.log(`PASS 10 practical-08: ${answers} answers through the page's verify() (wrong answers explained); Caesar, SHA-256, HMAC, Diffie-Hellman, signatures and certificate chains recomputed with Node's crypto and BigInt`);
 }
+if (READY.some(s => s.slug === 'practical-09')) {
+  // Practical 09 needs no Linux: report steps and the message-queue simulation (mode 'queue').
+  const CASES = require('./cases/practical-09.cjs');
+  const window = load('practical-09');
+  const { parseResult, parseNumber, queue } = window.ITS4DH;
+  const C = window.PRACTICAL;
+  const ctx = { saved: () => null, parse: parseResult, number: parseNumber };
+  assert(C.chapters.every(ch => ch.steps.every(st => st.mode)), 'practical-09: every step has a mode, so no Linux is started');
+  assert(!C.files, 'practical-09: no course files');
+  let answers = 0;
+  for (const ch of C.chapters) for (const st of ch.steps) {
+    const id = `${ch.id}/${st.id}`, cases = CASES[id];
+    assert(cases, `${id}: no test cases`);
+    const judge = st.mode === 'queue' ? v => st.verify(queue.run(st.queue, v), ctx) : v => st.verify(v, ctx);
+    for (const [v, re] of cases.wrong) {
+      const r = judge(v);
+      assert(!r.ok, `${id}: wrong answer accepted: ${JSON.stringify(v)}`);
+      assert.match([].concat(r.msg).join(' '), re, `${id}: feedback for ${JSON.stringify(v)}`);
+      answers++;
+    }
+    for (const v of cases.alts.concat([cases.model])) {
+      const r = judge(v);
+      assert(r.ok, `${id}: correct answer rejected: ${JSON.stringify(v)}: ${r.msg}`);
+      answers++;
+    }
+    // every select/choice field offers the value that the model answer uses
+    if (st.mode === 'report') for (const f of st.fields) if (f.options) {
+      const vals = f.options.map(o => o.v);
+      for (const x of [].concat(cases.model[f.id])) assert(vals.includes(x), `${id}: model value ${x} is an option of ${f.id}`);
+    }
+  }
+  // the queue simulation, recomputed by hand: 8 arrive and 10 leave per second
+  let st = queue.run({ rate: 8, speed: 10, cap: 300 }, ['run']);
+  assert.equal(st.q, 0); assert.equal(st.processed, 80);
+  st = queue.run({ rate: 8, speed: 5, cap: 300 }, ['run']);
+  assert.equal(st.q, 30);                                     // 3 per second stay
+  st = queue.run({ rate: 8, speed: 10, cap: 300 }, ['toggle', 'peak', 'run', 'run']);
+  assert.equal(st.q, 300); assert.equal(st.rejected, 10);     // 150 + 160 arrivals, capacity 300
+  st = queue.run({ rate: 8, speed: 10, cap: 300 }, ['peak', 'restart']);
+  assert.equal(st.lost, 150); assert.equal(st.q, 0);          // in memory: gone
+  st = queue.run({ rate: 8, speed: 10, cap: 300 }, ['durable', 'peak', 'restart']);
+  assert.equal(st.lost, 0); assert.equal(st.q, 150);          // durable: kept
+  // availability of the two designs (product rule)
+  assert.equal(Math.round(0.999 * 0.995 * 0.990 * 10000) / 100, 98.41);
+  assert.equal(Math.round(0.999 * 0.995 * 10000) / 100, 99.4);
+  console.log(`PASS 11 practical-09: ${answers} answers through the page's verify() (wrong answers explained), no Linux and no course files; queue simulation and availabilities recomputed`);
+}
 console.log('PASS: all learning tests');

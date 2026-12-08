@@ -28,5 +28,7 @@ window.ITS4DH_LAB = {
       subtitle: 'Follow one request through every layer, open up a patient portal into web server, backend and database, and read, write and break its REST API.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
     { id: 'its4dh-p08', slug: 'practical-08', number: 'Practical 08', title: 'Secure web communication', navTitle: 'Secure web communication',
       subtitle: 'Encrypt, hash and sign, agree on a key in public, check a chain of certificates, watch a TLS handshake, and find out where patient data is readable behind a load balancer.', pillar: 'Pillar 2: Internet & WWW', minutes: 90, status: 'ready' },
+    { id: 'its4dh-p09', slug: 'practical-09', number: 'Practical 09', title: 'From requirements to architecture', navTitle: 'Requirements to architecture',
+      subtitle: 'Sharpen requirements, complete and test a BPMN model, order a sequence diagram, choose an architecture for a small team, and run a message queue through a morning.', pillar: 'Pillar 3: Complex IT systems', minutes: 90, status: 'ready' },
   ],
 };

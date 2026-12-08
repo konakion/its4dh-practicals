@@ -13,6 +13,10 @@
  *    The student enters what their program printed; step.verify(values, ctx) judges it.
  *  - interleave: a deterministic "you are the scheduler" walk-through of two threads that
  *    share a counter; step.verify(state) judges the final state.
+ *  - queue: a deterministic message-queue simulation (producer, broker, consumer) in whole
+ *    seconds; the student runs it, step.verify(state) judges the run.
+ * A session whose steps all have a mode needs no Linux at all (Practical 09). Diagrams are
+ * static SVG written by the author: example.figure, step.figure and intro.figure.
  * All command output shown for shell steps comes from the Linux VM.
  */
 (() => {
@@ -53,6 +57,13 @@
     }
     frag.append(text.slice(last));
     return frag;
+  }
+  // A static SVG diagram written by the author of the practical (never user input).
+  function figure(svgText, caption, cls) {
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    const svg = document.importNode(doc.documentElement, true);
+    if (!svg.getAttribute('role')) svg.setAttribute('role', 'img');
+    return h('figure', { class: 'diagram' + (cls ? ' ' + cls : '') }, svg, caption ? h('figcaption', {}, rich(caption)) : null);
   }
   const home = C ? C.home : '/home/student';
   const tildify = p => (p === home ? '~' : p.startsWith(home + '/') ? '~' + p.slice(home.length) : p);
@@ -204,7 +215,44 @@
   };
   const OP_LABEL = { lock: 'take the lock', read: 'read the counter', add: 'add 1 to my copy', write: 'write my copy back', unlock: 'release the lock' };
 
-  window.ITS4DH = { evaluate, compare, numberOf, explainError, signature, parseResult, parseNumber, sched };
+  // ------------------------------------------------------------ message queue (pure, whole seconds)
+  // cfg: { rate (arrivals per second), speed (consumer per second), cap (queue capacity), speeds: [...] }
+  const queue = {
+    init: cfg => ({ t: 0, rate: cfg.rate, speed: cfg.speed, cap: cfg.cap, q: 0, processed: 0, rejected: 0, lost: 0,
+      on: true, durable: false, peaks: 0, restarts: 0, maxQ: 0, log: [] }),
+    act(st, a) {
+      const n = JSON.parse(JSON.stringify(st));
+      const say = text => n.log.push({ t: n.t, text });
+      if (a === 'run') {
+        for (let i = 0; i < 10; i++) {
+          n.t++;
+          const room = n.cap - n.q, add = Math.min(n.rate, room);
+          n.q += add; n.rejected += n.rate - add;
+          if (n.on) { const done = Math.min(n.speed, n.q); n.q -= done; n.processed += done; }
+          n.maxQ = Math.max(n.maxQ, n.q);
+        }
+        say(`10 seconds: ${n.rate * 10} measurements arrived, ${n.q} wait in the queue` + (n.on ? '' : ' (the analysis is stopped)') + '.');
+      } else if (a === 'peak') {
+        const add = Math.min(150, n.cap - n.q);
+        n.q += add; n.rejected += 150 - add; n.peaks++; n.maxQ = Math.max(n.maxQ, n.q);
+        say(`Morning peak: 150 submissions at once. Queue: ${n.q}` + (add < 150 ? `, ${150 - add} rejected (queue full)` : '') + '.');
+      } else if (a === 'toggle') {
+        n.on = !n.on; say(n.on ? 'The analysis runs again.' : 'The analysis is stopped. Submissions are still accepted.');
+      } else if (a === 'durable') {
+        n.durable = !n.durable; say(n.durable ? 'The queue now writes every event to disk (durable).' : 'The queue keeps events in memory only.');
+      } else if (a === 'restart') {
+        n.restarts++;
+        if (n.durable) say(`Broker restarted. The queue was durable: all ${n.q} events are still there.`);
+        else { n.lost += n.q; say(`Broker restarted. The queue was in memory: ${n.q} events are gone.`); n.q = 0; }
+      } else if (a.startsWith('speed:')) {
+        n.speed = Number(a.slice(6)); say(`The analysis now processes ${n.speed} events per second.`);
+      }
+      return n;
+    },
+    run(cfg, actions) { let st = queue.init(cfg); for (const a of actions) st = queue.act(st, a); return st; },
+  };
+
+  window.ITS4DH = { evaluate, compare, numberOf, explainError, signature, parseResult, parseNumber, sched, queue };
   const lab = document.getElementById('lab');
   if (!document.getElementById('practical') && !lab) return;
   const ROOT = document.body.dataset.root || './';
@@ -445,7 +493,7 @@
         h('span', { class: 'ov-min', text: ch.minutes + ' min' })))));
     const demoCmd = C.intro.demo ? C.intro.demo.cmd : 'grep -c ERROR data/upload.log';
     const demoOut = C.intro.demo ? C.intro.demo.out : '100';
-    const demo = h('div', { class: 'hero-terminal', 'aria-hidden': 'true' },
+    const demo = C.intro.figure ? h('div', { class: 'hero-figure', 'aria-hidden': 'true' }, figure(C.intro.figure)) : h('div', { class: 'hero-terminal', 'aria-hidden': 'true' },
       h('div', { class: 'ht-line' }, h('span', { class: 'ht-prompt', text: promptFor(C.home) }), ' ' + demoCmd),
       h('div', { class: 'ht-out' + (demoOut.length > 12 ? ' small' : ''), text: demoOut }),
       h('div', { class: 'ht-line' }, h('span', { class: 'ht-prompt', text: promptFor(C.home) }), h('span', { class: 'ht-cursor' })));
@@ -461,7 +509,7 @@
             resume ? h('a', { class: 'button', href: first, text: 'Start from the beginning' }) : null)),
         demo),
       h('ol', { class: 'how' }, C.intro.steps.map(([a, b]) => h('li', {}, h('strong', { text: a }), ' ', b))),
-      h('p', { class: 'note', text: C.intro.note }),
+      h('p', { class: 'note' }, rich(C.intro.note)),
       before ? h('section', { class: 'before' },
         h('h2', { text: before.title }),
         before.text.map(p => h('p', {}, rich(p))),
@@ -485,6 +533,7 @@
 
     const ex = step.example;
     const exParts = [];
+    if (ex.figure) exParts.push(figure(ex.figure, ex.caption));
     if (ex.code) {
       exParts.push(h('div', { class: 'code-file' },
         ex.file ? h('div', { class: 'code-name', text: ex.file }) : null,
@@ -555,6 +604,7 @@
 
     if (step.mode === 'report') renderReport(art, step, kit);
     else if (step.mode === 'interleave') renderInterleave(art, step, kit);
+    else if (step.mode === 'queue') renderQueue(art, step, kit);
     else renderShell(art, ch, step, kit);
     art.append(stepNav);
     main.append(art);
@@ -710,6 +760,7 @@
     art.append(h('section', { class: 'turn', 'aria-labelledby': 'turn-h' },
       h('h2', { id: 'turn-h', class: 'section-title', text: 'Your turn' }),
       h('p', { class: 'task', id: 'task-text' }, rich(step.task)),
+      step.figure ? figure(step.figure, step.figureCaption, 'task-figure') : null,
       // commands: a list, or one list per operating system ({ Windows: [...], macOS: [...] })
       ...(!step.commands ? [] : Array.isArray(step.commands)
         ? [commandBox(step.where === 'codespace' ? 'In your Codespaces terminal' : step.where === 'laptop' ? 'In a terminal on your own laptop' : 'Commands', step.commands, step.where === 'codespace' && C.codespace ? C.codespace : null)]
@@ -771,6 +822,63 @@
       const logList = h('ol', { class: 'sched-log', 'aria-label': 'What happened so far' }, st.log.map(e => h('li', { class: 'op-' + e.op, text: e.text })));
       board.append(shared, cols, st.log.length ? logList : h('p', { class: 'sched-empty', text: 'Nothing has happened yet. Choose which thread goes first.' }));
       if (focusIndex != null) { const b = board.querySelectorAll('.sched-run')[focusIndex]; (b && !b.disabled ? b : board.querySelector('.sched-run:not(:disabled)'))?.focus(); }
+    }
+    draw();
+  }
+
+  // ------------------------------------------------------------ message queue simulation
+  function renderQueue(art, step, kit) {
+    const { feedback, hintButton, hintBox, fb, showFeedback } = kit;
+    const cfg = step.queue;
+    let st = queue.init(cfg);
+    const board = h('div', { class: 'mq', 'aria-live': 'polite' });
+    const speed = h('select', { id: 'mq-speed', 'data-act': 'speed' }, cfg.speeds.map(v => h('option', { value: String(v), text: `${v} per second` })));
+    const durable = h('input', { type: 'checkbox', id: 'mq-durable' });
+    speed.value = String(cfg.speed);
+    const btn = (act, text) => h('button', { class: 'button', type: 'button', 'data-act': act, text });
+    const controls = h('div', { class: 'mq-controls' },
+      btn('run', 'Run 10 seconds'), btn('peak', 'Morning peak: +150'), btn('toggle', 'Stop the analysis'), btn('restart', 'Restart the broker'),
+      h('label', { class: 'mq-field', for: 'mq-speed' }, 'Analysis speed ', speed),
+      h('label', { class: 'mq-field', for: 'mq-durable' }, durable, ' durable queue (written to disk)'));
+    const check = h('button', { class: 'button primary run', type: 'button', text: step.checkLabel || 'Check my run' });
+    const restart = h('button', { class: 'button quiet', type: 'button', text: 'Start over' });
+    art.append(h('section', { class: 'turn', 'aria-labelledby': 'turn-h' },
+      h('h2', { id: 'turn-h', class: 'section-title', text: 'Your turn' }),
+      h('p', { class: 'task', id: 'task-text' }, rich(step.task)),
+      controls, board,
+      h('div', { class: 'term-actions' }, check, hintButton, restart,
+        h('span', { class: 'keys', text: `Measurements arrive at ${cfg.rate} per second. Each click on Run simulates 10 seconds.` })),
+      feedback, hintBox));
+    const doAct = a => { st = queue.act(st, a); draw(); };
+    controls.addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (b) doAct(b.dataset.act); });
+    speed.addEventListener('change', () => doAct('speed:' + speed.value));
+    durable.addEventListener('change', () => doAct('durable'));
+    restart.addEventListener('click', () => { st = queue.init(cfg); speed.value = String(cfg.speed); durable.checked = false; feedback.textContent = ''; feedback.className = 'feedback'; draw(); });
+    check.addEventListener('click', () => {
+      let result;
+      try { result = step.verify(st, ctx) || { ok: false, msg: 'This run could not be checked.' }; }
+      catch (error) { result = { ok: false, msg: 'This run could not be checked: ' + error.message }; }
+      if (result.ok) kit.solved(result, { processed: st.processed, lost: st.lost, rejected: st.rejected, maxQ: st.maxQ });
+      else { fb.attempts++; showFeedback(result); }
+    });
+    function draw() {
+      board.textContent = '';
+      controls.querySelector('[data-act=toggle]').textContent = st.on ? 'Stop the analysis' : 'Start the analysis';
+      const fill = Math.min(1, st.q / st.cap);
+      const stat = (label, value, cls) => h('div', { class: 'mq-stat' + (cls ? ' ' + cls : '') }, h('span', { text: label }), h('strong', { text: String(value) }));
+      board.append(
+        h('div', { class: 'mq-flow' },
+          h('div', { class: 'mq-node prod' }, h('strong', { text: 'API' }), h('span', { text: 'producer' })),
+          h('div', { class: 'mq-queue' + (st.q >= st.cap ? ' full' : '') },
+            h('div', { class: 'mq-fill', style: `width:${(fill * 100).toFixed(1)}%` }),
+            h('span', { class: 'mq-q', text: `${st.q} waiting · capacity ${st.cap}` + (st.durable ? ' · durable' : ' · in memory') })),
+          h('div', { class: 'mq-node cons' + (st.on ? '' : ' off') }, h('strong', { text: 'Analysis' }), h('span', { text: st.on ? `${st.speed} per second` : 'stopped' }))),
+        h('div', { class: 'mq-stats' },
+          stat('time', st.t + ' s'), stat('processed', st.processed), stat('waiting', st.q),
+          stat('wait for the newest', st.q === 0 ? '0 s' : st.on && st.speed ? Math.ceil(st.q / st.speed) + ' s' : '∞'),
+          stat('rejected', st.rejected, st.rejected ? 'bad' : ''), stat('lost in restarts', st.lost, st.lost ? 'bad' : '')),
+        st.log.length ? h('ol', { class: 'mq-log', 'aria-label': 'What happened so far' }, st.log.slice(-6).map(e => h('li', {}, h('span', { class: 'mq-t', text: e.t + ' s' }), ' ' + e.text)))
+          : h('p', { class: 'sched-empty', text: 'Nothing has happened yet. Start with Run 10 seconds.' }));
     }
     draw();
   }
@@ -927,7 +1035,7 @@
         : (C.done && C.done.lead) || 'You investigated the upload incident with nothing but a terminal. These are the commands you used today.' }));
     const heads = (C.done && C.done.columns) || ['Command', 'What it does'];
     const table = h('table', { class: 'summary' }, h('thead', {}, h('tr', {}, heads.map(t => h('th', { scope: 'col', text: t })))),
-      h('tbody', {}, C.summary.map(([c, d]) => h('tr', {}, h('td', {}, h('code', { text: c })), h('td', { text: d })))));
+      h('tbody', {}, C.summary.map(([c, d]) => h('tr', {}, h('td', {}, C.done.plain ? h('strong', { text: c }) : h('code', { text: c })), h('td', { text: d })))));
     art.append(table);
     if (C.done && C.done.recap) art.append(h('h2', { text: 'The big ideas' }), h('ul', { class: 'recap' }, C.done.recap.map(t => h('li', {}, rich(t)))));
 

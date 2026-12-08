@@ -413,3 +413,44 @@ textarea.paste:focus, input.short:focus, .field select:focus { outline: 3px soli
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------------------------------------------------------------- diagrams (Practical 09) */
+.diagram { margin: 0 0 0.9rem; padding: 0.8rem 0.9rem 0.6rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.diagram svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.diagram figcaption { font-size: 0.92rem; color: var(--muted); margin-top: 0.45rem; }
+.diagram.task-figure { margin-top: 0.4rem; }
+.hero-figure .diagram { margin: 0; padding: 1rem; border: 0; border-radius: 14px; box-shadow: 0 24px 48px -28px rgba(15, 37, 41, 0.45); }
+
+/* ---------------------------------------------------------------- message queue simulation (Practical 09) */
+.mq-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.6rem; align-items: center; margin: 0.4rem 0 0.9rem; }
+.mq-field { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--ink); }
+.mq-field select { font: inherit; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface); }
+.mq-field input { width: 1.1rem; height: 1.1rem; accent-color: var(--ok); }
+.mq { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem 1.1rem; margin-bottom: 1rem; }
+.mq-flow { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: center; }
+.mq-node { border-radius: 8px; padding: 0.55rem 0.8rem; color: #fff; text-align: center; line-height: 1.25; min-width: 6.5rem; }
+.mq-node span { display: block; font-size: 0.82rem; opacity: 0.9; }
+.mq-node.prod { background: var(--accent); }
+.mq-node.cons { background: var(--ok); }
+.mq-node.cons.off { background: #8a9a97; }
+.mq-queue { position: relative; height: 3.2rem; border: 2px solid var(--warn); border-radius: 8px; background: var(--warn-soft); overflow: hidden; }
+.mq-queue.full { border-color: #b3261e; background: #fbe7e5; }
+.mq-fill { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, rgba(143, 81, 0, 0.55) 0 10px, rgba(143, 81, 0, 0.3) 10px 12px); transition: width 0.3s; }
+.mq-q { position: relative; display: block; text-align: center; font: 600 0.9rem/3rem var(--mono); color: var(--ink); }
+.mq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.9rem 0 0; }
+.mq-stat { border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.6rem; }
+.mq-stat span { display: block; font-size: 0.8rem; color: var(--muted); }
+.mq-stat strong { font: 600 1.15rem var(--mono); }
+.mq-stat.bad strong { color: #b3261e; }
+.mq-log { margin: 0.9rem 0 0; padding: 0.7rem 0 0 1.4rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.mq-t { font: 0.82rem var(--mono); color: var(--muted); }
+@media (max-width: 620px) {
+  .mq-flow { grid-template-columns: 1fr; }
+  .mq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  /* diagrams keep a readable size on phones and scroll sideways inside their frame */
+  .diagram { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .diagram svg { min-width: 640px; }
+  .hero-figure .diagram svg { min-width: 0; }
+}

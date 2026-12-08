@@ -127,7 +127,8 @@ for slug in ready:
     assert (DOCS / f'{slug}.md').is_file() and f'practical: {slug}' in (DOCS / f'{slug}.md').read_text(), f'{slug}.md'
     assert f'{slug}.md' in nav, f'{slug} missing in the mkdocs nav'
     urls = re.findall(r"url: '([^']+)'", content)
-    assert urls, f'no course files declared in {slug}.js'
+    # a session that uses the browser Linux declares its course files; Practical 09 needs no Linux
+    assert urls or 'files:' not in content, f'no course files declared in {slug}.js'
     for url in urls:
         assert (ASSETS / url).is_file(), f'missing course file {url}'
 manifest = json.loads((ASSETS / 'linux/manifest.json').read_text())

@@ -1,6 +1,8 @@
 /*
  * End-to-end test of the practical lab in a real browser (Playwright + Chromium).
- * Every example and exercise runs in the real browser Linux; nothing is mocked.
+ * Every example and exercise runs in the real browser Linux; nothing is mocked. A session whose
+ * steps all have a mode (Practical 09) starts no Linux; its report steps and its message-queue
+ * simulation are judged through the page in the same way.
  *
  *   PREVIEW_URL=http://127.0.0.1:8000/its4dh-practicals/ node scripts/test_course_browser.cjs
  *
@@ -84,8 +86,17 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
     const CASES = require(`./cases/${sess.slug}.cjs`);
     const t0 = Date.now();
     await page.goto(PAGE);
-    await page.waitForFunction(() => window.practicalLinux && window.practicalLinux.state === 'ready', null, { timeout: 120000 });
-    console.log(`${sess.slug}: Linux ready after ${Date.now() - t0} ms; crossOriginIsolated=${await page.evaluate(() => crossOriginIsolated)}`);
+    await page.waitForFunction(() => window.PRACTICAL && document.querySelector('.welcome h1'));
+    const needsLinux = await page.evaluate(() => window.PRACTICAL.chapters.some(ch => ch.steps.some(st => !st.mode)));
+    if (needsLinux) {
+      await page.waitForFunction(() => window.practicalLinux && window.practicalLinux.state === 'ready', null, { timeout: 120000 });
+      console.log(`${sess.slug}: Linux ready after ${Date.now() - t0} ms; crossOriginIsolated=${await page.evaluate(() => crossOriginIsolated)}`);
+    } else {
+      assert.equal(await page.evaluate(() => window.practicalLinux), null, `${sess.slug}: no Linux started`);
+      assert.equal(await page.locator('.linux-badge').count(), 0, `${sess.slug}: no Linux badge`);
+      await page.screenshot({ path: path.join(OUT, `${sess.slug}-desktop-welcome.png`), fullPage: true });
+      ok(`${sess.slug}: needs no Linux; welcome page without Linux badge`);
+    }
     const C = await page.evaluate(() => JSON.parse(JSON.stringify(window.PRACTICAL, (k, v) => (v instanceof RegExp ? v.source : v))));
     const charts = await page.evaluate(() => window.PRACTICAL.chapters.flatMap(ch => ch.steps.filter(st => st.chart).map(st => ch.id + '/' + st.id)));
     const shellSteps = C.chapters.flatMap(ch => ch.steps.filter(st => !st.mode));
@@ -108,7 +119,7 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
       assert.equal(mask(ex, norm(r.stdout)), mask(ex, norm(ex.out)), `${ch.id}/${st.id} example output`);
     }
     if (shellSteps.length) ok(`${sess.slug}: all ${shellSteps.length} example outputs reproduced in the real browser Linux`);
-    await page.evaluate(() => window.practicalLinux.reset());
+    if (needsLinux) await page.evaluate(() => window.practicalLinux.reset());
 
     // ---------------------------------------------------------------- exercises through the UI
     const go = async hash => { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForSelector('h1'); };
@@ -144,6 +155,17 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
       await page.waitForFunction(() => document.querySelector('.feedback').textContent);
       return { text: await feedback(), cls: await page.getAttribute('.feedback', 'class') };
     }
+    async function queueRun(actions) {
+      await page.click('text=Start over');
+      for (const a of actions) {
+        if (a.startsWith('speed:')) await page.selectOption('#mq-speed', a.slice(6));
+        else if (a === 'durable') await page.click('#mq-durable');
+        else await page.click(`.mq-controls button[data-act="${a}"]`);
+      }
+      await page.click('text=Check my run');
+      await page.waitForFunction(() => document.querySelector('.feedback').textContent);
+      return { text: await feedback(), cls: await page.getAttribute('.feedback', 'class') };
+    }
     const undo = cmd => page.evaluate(c => window.practicalLinux.exec(c), cmd);
 
     for (const ch of C.chapters) {
@@ -175,7 +197,7 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
           ok(`${sess.slug} ${id}: ${cases.wrong.length} wrong, ${cases.alts.length} alternative, model solution`);
           continue;
         }
-        const judge = st.mode === 'interleave' ? v => schedule(v) : v => answer(st, v);
+        const judge = st.mode === 'interleave' ? v => schedule(v) : st.mode === 'queue' ? v => queueRun(v) : v => answer(st, v);
         if (st.where === 'codespace') assert(await page.locator('.cs-box .cs-cmd').count() === st.commands.length, `${id}: Codespaces commands shown`);
         for (const [v, expect] of cases.wrong) {
           const r = await judge(v);
@@ -343,7 +365,7 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
     await page.screenshot({ path: path.join(OUT, 'lab-overview-390.png'), fullPage: true });
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto(PAGE);
-    await page.waitForFunction(() => window.practicalLinux.state === 'ready', null, { timeout: 120000 });
+    if (needsLinux) await page.waitForFunction(() => window.practicalLinux.state === 'ready', null, { timeout: 120000 });
     ok(`${sess.slug}: responsive layout at 390 and 768 px without horizontal overflow; chapter menu opens`);
     if (someReport) {
       await go(`#/${someReport.ch.id}/${someReport.j + 1}`);
@@ -352,6 +374,25 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
     if (someSched) {
       await go(`#/${someSched.ch.id}/${someSched.j + 1}`);
       await page.screenshot({ path: path.join(OUT, `${sess.slug}-desktop-scheduler.png`), fullPage: true });
+    }
+
+    if (!needsLinux) {
+      // the diagrams of every step are drawn, have a label and fit at 390 px
+      let figures = 0;
+      for (const ch of C.chapters) for (const [i] of ch.steps.entries()) {
+        await go(`#/${ch.id}/${i + 1}`);
+        const n = await page.locator('figure.diagram svg').count();
+        for (let k = 0; k < n; k++) assert(await page.locator('figure.diagram svg').nth(k).getAttribute('aria-label'), `${ch.id}/${i + 1}: diagram with a label`);
+        figures += n;
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const ch of C.chapters) for (const [i] of ch.steps.entries()) {
+        await go(`#/${ch.id}/${i + 1}`);
+        assert((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${ch.id}/${i + 1}: no overflow at 390 px`);
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
+      ok(`${sess.slug}: ${figures} diagrams drawn with labels; every step fits at 390 px`);
+      return;
     }
 
     // keyboard-only run

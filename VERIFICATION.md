@@ -1,4 +1,31 @@
-# Verification, 3 December 2026
+# Verification, 8 December 2026
+
+Extension of the lab with Practical 09 (From requirements to architecture), matching Lecture 9
+(Pillar III, week 1) and its in-class exercise: 6 chapters, 18 exercises (17 report steps and one
+message-queue simulation), 6 quizzes, cheat sheet (`cheatsheet/system-design.html` and
+`09_System_Design_Architecture_Cheat_Sheet_ITS4DH.pdf`, one A4 page). The practical needs no Linux
+and no course files. Small, additive engine changes in `course-app.js`: static SVG diagrams
+(`example.figure`, `step.figure`, `intro.figure`), the deterministic `queue` mode
+(`window.ITS4DH.queue`), plain concept names on the completion page (`done.plain`), and `**bold**`
+in the welcome note (it was shown literally before, also in Practical 08). New styles in
+`practical.css` (diagrams scroll sideways inside their frame below 620 px). `check.py` requires
+course files only from sessions that declare `files`; `test_course_browser.cjs` skips the Linux
+parts for a session without Linux and clicks through the queue simulation.
+
+## Practical 09, automated results
+
+| Check | Result |
+|---|---|
+| `python3 scripts/check.py` | PASS: datasets and browser copies unchanged; nine ready sessions; Practical 09 declares no course files |
+| `node scripts/test_learning.cjs` (as a normal user) | PASS, all sections: structure of 9 sessions (Learn texts within 25 to 85 words, test cases for every exercise); Practical 09: 74 answers through the page's `verify()` with the expected feedback; every model value is an offered option; queue simulation recomputed by hand (0 and 30 waiting after 10 s at 10 and 5 per second, 10 rejected at capacity 300, 150 lost in an in-memory restart, none in a durable one); availabilities 98.41 % and 99.40 % |
+| `mkdocs build --strict`, `scripts/check_site.py` | PASS: 12 pages, 77 local links and assets under `/its4dh-practicals/` |
+| `ONLY=practical-09 node scripts/test_course_browser.cjs` | ALL PASS, 30 checks: no Linux started and no Linux badge; 17 report steps and the queue simulation with their wrong and correct answers through the page; 6 quizzes; progress 24 of 24 after reload, completion page, session switcher, 390/768 px layout; 10 diagrams with labels, every step without horizontal overflow at 390 px |
+| `ONLY=practical-08 node scripts/test_course_browser.cjs` (regression after the engine changes) | ALL PASS, 41 checks |
+| Visual check | Every step page, the welcome page, the completion page and all diagrams rendered and inspected at 1366 px (diagrams also at 1.5× zoom) and selected pages at 390 px; overlapping labels and lane lines fixed |
+| Not run this time | The full browser test of Practicals 01 to 07 (their content and checks are unchanged) |
+
+# Previous verification, 3 December 2026 (Practical 08)
+
 
 Extension of the lab with Practical 08 (Secure web communication), matching Lecture 8 (Pillar II,
 week 4: Secret, Proven, Delivered): 8 chapters, 28 exercises (18 in the browser Linux, 10 report
