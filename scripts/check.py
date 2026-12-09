@@ -116,6 +116,18 @@ assert 'CRITICAL' not in (P8 / 'results/P002.txt').read_text()
 app = (ROOT / 'data/practical-08/srv/app.lua').read_text()
 assert all(f'"name":"{n}"' in app for n in ['Mara Weber', 'Aylin Demir', 'Jonas Berg'])
 
+# Practical 11: the teaching database of Lecture 11 inside the SQL engine: 5 patients (P005 without
+# measurements), 20 measurements of which 3 are flagged, 3 alerts (one open), 7 care-team pairs, 10 documents.
+sqe = (ASSETS / 'sql-engine.js').read_text()
+tdata = json.loads(re.search(r'const TDATA=(\{.*?\});\s*\n', sqe, re.S).group(1))['tables']
+rows = {t: v['rows'] for t, v in tdata.items()}
+assert [r[0] for r in rows['patients']] == ['P001', 'P002', 'P003', 'P004', 'P005']
+assert len(rows['measurements']) == 20 and sum(r[4] for r in rows['measurements']) == 3
+assert 'P005' not in {r[1] for r in rows['measurements']}
+assert [r[2] for r in rows['alerts']] == ['acknowledged', 'acknowledged', 'open'] and rows['alerts'][2][3] is None
+assert len(rows['care_team']) == 7 and len(rows['documents']) == 10
+assert all(r[1] in {p[0] for p in rows['patients']} for r in rows['measurements'])
+
 # 3. Every ready practical in the registry has its page, its content file and its course files,
 #    and the Linux image matches its manifest.
 registry = (ASSETS / 'practicals.js').read_text()
@@ -127,10 +139,14 @@ for slug in ready:
     assert (DOCS / f'{slug}.md').is_file() and f'practical: {slug}' in (DOCS / f'{slug}.md').read_text(), f'{slug}.md'
     assert f'{slug}.md' in nav, f'{slug} missing in the mkdocs nav'
     urls = re.findall(r"url: '([^']+)'", content)
-    # a session that uses the browser Linux declares its course files; Practical 09 needs no Linux
+    # a session that uses the browser Linux declares its course files; Practicals 09 to 12 need no Linux
     assert urls or 'files:' not in content, f'no course files declared in {slug}.js'
     for url in urls:
         assert (ASSETS / url).is_file(), f'missing course file {url}'
+    # a page may load an extra engine before its content (front matter `engine:`), e.g. Practical 11
+    engine = re.search(r'^engine:\s*(\S+)', (DOCS / f'{slug}.md').read_text(), re.M)
+    if engine:
+        assert (ASSETS / f'{engine.group(1)}.js').is_file(), f'{slug}: missing engine {engine.group(1)}.js'
 manifest = json.loads((ASSETS / 'linux/manifest.json').read_text())
 for name, entry in manifest.items():
     path = ASSETS / 'linux' / name
@@ -149,5 +165,5 @@ for name in ['p02.py', 'starter/sequential.py', 'starter/threaded.py', 'starter/
     assert (LAB / name).is_file(), f'labs/practical-02/{name}'
 
 print('PASS: datasets unchanged (8/4 and 1000/100 records, 50 refused, 50 timeouts, 100 devices; 10 portal measurements); '
-      f'browser copies identical; Practical 08 checksums (only P002.txt changed); practicals ready: {", ".join(ready)}; Linux image matches manifest; '
+      f'browser copies identical; Practical 08 checksums (only P002.txt changed); Practical 11 teaching database (5/20/3/3/10); practicals ready: {", ".join(ready)}; Linux image matches manifest; '
       'theme assets and Practical 02 lab present')

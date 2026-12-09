@@ -12,6 +12,7 @@
 </head>
 {#- Three kinds of pages:
     practical: <name> in the page meta -> interactive practical (content file assets/<name>.js)
+                                           optional engine: <name> loads assets/<name>.js first (Practical 11: sql-engine)
     the home page                       -> overview of all practical sessions (assets/practicals.js)
     everything else                     -> plain text page (about) #}
 {% if page and page.meta.practical %}
@@ -19,6 +20,9 @@
   <div id="practical" class="layout">{{ page.content }}</div>
   <script src="{{ 'assets/practicals.js' | url }}"></script>
   <script src="{{ 'assets/linux-session.js' | url }}"></script>
+  {%- if page.meta.engine %}
+  <script src="{{ ('assets/' ~ page.meta.engine ~ '.js') | url }}"></script>
+  {%- endif %}
   <script src="{{ ('assets/' ~ page.meta.practical ~ '.js') | url }}"></script>
   <script src="{{ 'assets/course-app.js' | url }}"></script>
 </body>

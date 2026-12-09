@@ -454,3 +454,32 @@ textarea.paste:focus, input.short:focus, .field select:focus { outline: 3px soli
   .diagram svg { min-width: 640px; }
   .hero-figure .diagram svg { min-width: 0; }
 }
+
+/* ---------- SQL exercises (Practical 11, teaching SQL engine) ---------- */
+.sql-label { display: block; font-weight: 700; margin: 0.9rem 0 0.35rem; }
+textarea.sql-input { width: 100%; box-sizing: border-box; font: 0.95rem/1.55 var(--mono); padding: 0.75rem 0.9rem; border-radius: var(--radius); border: 1.5px solid var(--monitor-line); background: var(--monitor); color: #fff; caret-color: var(--phosphor); resize: vertical; tab-size: 2; }
+textarea.sql-input:focus { outline: 3px solid var(--accent); outline-offset: 1px; }
+.sql-out:empty { display: none; }
+.sql-out { margin-top: 0.9rem; display: grid; gap: 0.6rem; }
+.sql-result { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.sql-table { border-collapse: collapse; font: 0.86rem/1.4 var(--mono); width: max-content; min-width: 100%; }
+.sql-table th { text-align: left; background: #eef2f1; color: var(--muted); font-weight: 600; padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sql-table td { padding: 0.3rem 0.75rem; border-top: 1px solid #edf1f0; white-space: nowrap; }
+.sql-table td.num { text-align: right; }
+.sql-table td.null { color: var(--muted); font-style: italic; }
+.sql-count { margin: 0; padding: 0.3rem 0.75rem 0.45rem; font: 0.8rem var(--mono); color: var(--muted); }
+pre.sql-err, pre.sql-msg { margin: 0; padding: 0.6rem 0.85rem; border-radius: 8px; font: 0.86rem/1.45 var(--mono); white-space: pre-wrap; }
+pre.sql-err { background: #fdecea; color: #8c1d18; }
+pre.sql-msg { background: var(--ok-soft); color: var(--ok); }
+.sql-schema { margin: 0.6rem 0 0; font-size: 0.92rem; }
+.sql-schema summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.sql-schema ul { margin: 0.45rem 0 0.2rem; padding-left: 1.2rem; font: 0.84rem/1.6 var(--mono); }
+.sql-schema code { font-weight: 600; }
+.sql-legend, .sql-note { font-size: 0.8rem; color: var(--muted); margin: 0.3rem 0 0; }
+.sql-note { margin-top: 1rem; }
+/* long code lines in a line-picking exercise wrap on narrow screens instead of widening the page */
+.code-lines label { min-width: 0; }
+.code-lines code { min-width: 0; }
+@media (max-width: 640px) { .code-lines code { white-space: pre-wrap; overflow-wrap: anywhere; } }
+/* a text field for a longer value, e.g. a port mapping (field option wide: true) */
+input.short.wide { width: 15rem; max-width: 100%; }

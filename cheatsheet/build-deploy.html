@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build and deploy cheat sheet</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --red: #b1063a; --ink: #24313f; --muted: #5d6874; --line: #d9dde1; --soft: #fbf1f4; --code: #f3f4f6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 210mm; height: 297mm; font: 7.35pt/1.32 'DejaVu Sans', Verdana, sans-serif; color: var(--ink); position: relative; overflow: hidden; }
+  .bar { height: 3.2mm; background: var(--red); }
+  .page { padding: 7mm 13mm 0; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .course { font-weight: bold; font-size: 9.6pt; line-height: 1.4; color: #4a5561; margin-top: 2mm; }
+  .logo { width: 43mm; margin-top: 0.5mm; }
+  h1 { font-size: 22pt; line-height: 1.1; margin: 3mm 0 1.2mm; letter-spacing: -0.2pt; }
+  .sub { color: var(--muted); margin: 0 0 3mm; padding-bottom: 2.6mm; border-bottom: 0.6pt solid var(--line); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8mm; }
+  h2 { font-size: 10.2pt; margin: 2.2mm 0 1.4mm; padding-bottom: 1.3mm; border-bottom: 0.6pt solid var(--line); }
+  h2 .n { color: var(--red); margin-right: 1.6mm; }
+  h3 { font: bold 8.6pt 'DejaVu Sans Mono', Menlo, monospace; color: var(--red); margin: 1.6mm 0 0.3mm; }
+  p { margin: 0 0 0.6mm; }
+  code, pre, .mono { font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 7.2pt; }
+  .cmd { margin: 0.2mm 0 0.5mm; white-space: pre; line-height: 1.38; }
+  .cmd .c { color: #7a8591; }
+  .note { font-size: 6.6pt; color: var(--muted); margin: 0.2mm 0 0.6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 1.2mm; font-size: 7.1pt; }
+  th { text-align: left; font-weight: bold; color: var(--muted); font-size: 6.8pt; border-bottom: 0.6pt solid var(--line); padding: 0.6mm 1mm 0.8mm 0; }
+  td { padding: 0.8mm 1mm 0.8mm 0; border-bottom: 0.4pt solid #eceef0; vertical-align: top; }
+  td:first-child { font-weight: bold; white-space: nowrap; }
+  .box { background: var(--soft); border-radius: 1.6mm; padding: 2mm 2.8mm 2.2mm; margin: 1.6mm 0 0.5mm; }
+  .box h4 { margin: 0 0 0.8mm; color: var(--red); font-size: 8.2pt; }
+  .box p { color: #4a5561; font-size: 7.2pt; }
+  .formula { font-weight: bold; }
+  .gantt { margin: 0.8mm 0 0.4mm; }
+  .gantt .row { display: flex; align-items: center; margin: 0.5mm 0; }
+  .gantt .lab { width: 13mm; font-weight: bold; font-size: 6.8pt; }
+  .gantt .track { display: flex; width: 64mm; }
+  .gantt .s { height: 3.6mm; color: #fff; font: bold 6.2pt/3.6mm 'DejaVu Sans', sans-serif; text-align: center; border-right: 0.4mm solid #fff; }
+  .gantt .L { background: #2547a8; } .gantt .A { background: #b1063a; } .gantt .D { background: #17724b; } .gantt .B { background: #8f5100; }
+  .gantt .res { font-size: 6.6pt; color: var(--muted); margin-left: 2mm; white-space: nowrap; }
+  .axis { display: flex; width: 64mm; margin-left: 13mm; font-size: 5.8pt; color: var(--muted); justify-content: space-between; }
+  .pt { display: flex; gap: 0.6mm; margin: 0.8mm 0 0.6mm; }
+  .pt span { flex: 1; text-align: center; font: bold 6.4pt/3.8mm 'DejaVu Sans Mono', monospace; color: #fff; border-radius: 0.6mm; }
+  .pt .p { background: #2547a8; } .pt .o { background: #8f5100; } .pt .f { background: #17724b; }
+  footer { position: absolute; left: 13mm; right: 13mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 6.7pt; color: var(--muted); border-top: 0.6pt solid var(--line); padding-top: 1.6mm; }
+  .pt .g { background: #8f5100; }
+  .os td:first-child { font-weight: bold; }
+  .os td { font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 6.2pt; white-space: nowrap; }
+  .os td:first-child, .os th { font-family: 'DejaVu Sans', Verdana, sans-serif; }
+  .walk { display: flex; align-items: stretch; gap: 0.8mm; margin: 1mm 0 0.8mm; }
+  .walk div { flex: 1; border-radius: 0.8mm; background: var(--code); padding: 0.9mm 1.2mm; font-size: 6.5pt; line-height: 1.3; }
+  .walk div b { display: block; color: var(--red); font-size: 6.8pt; }
+  .walk .arr { flex: 0 0 auto; background: none; padding: 0.9mm 0; color: var(--muted); align-self: center; }
+  .hs { display: grid; grid-template-columns: 17mm 1fr 17mm; row-gap: 0.5mm; margin: 1mm 0 0.8mm; font-size: 6.5pt; }
+  .hs .l, .hs .r { font-weight: bold; text-align: center; background: var(--code); border-radius: 0.6mm; padding: 0.5mm 0; }
+  .hs .m { text-align: center; font-family: 'DejaVu Sans Mono', Menlo, monospace; color: var(--ink); }
+  .hs .m b { color: var(--red); }
+  .codes td:first-child { font-family: 'DejaVu Sans Mono', Menlo, monospace; }
+  .vs td, .vs th { font-size: 6.8pt; }
+
+  .lay td:first-child { color: #fff; border-radius: 0.6mm; padding-left: 1.2mm; }
+  .lay .a td:first-child { background: #b1063a; } .lay .t td:first-child { background: #0b8f7a; } .lay .i td:first-child { background: #f26b1d; } .lay .k td:first-child { background: #2f6fb5; }
+  .lay td { font-size: 6.6pt; }
+  .lay td:first-child { border-right: 1.6mm solid #fff; }
+  .cmd { font-size: 6.5pt; }
+  .url { font: bold 6pt 'DejaVu Sans Mono', monospace; margin: 1mm 0 0.4mm; white-space: nowrap; }
+  .url span { padding: 0.4mm 0.6mm; border-radius: 0.5mm; }
+  .url .s { background: #e7e3f6; } .url .h { background: #dbeafe; } .url .p { background: #fdeed8; } .url .id { background: #d9f2ea; } .url .q { background: #fbe0e6; }
+  .ulab { display: flex; gap: 2.4mm; font-size: 6.2pt; color: var(--muted); margin-bottom: 0.8mm; }
+  .flow { display: grid; grid-template-columns: 15mm 1fr 15mm; row-gap: 0.4mm; margin: 1mm 0 0.8mm; font-size: 6.4pt; }
+  .flow .l, .flow .r { font-weight: bold; text-align: center; background: var(--code); border-radius: 0.6mm; padding: 0.4mm 0; }
+  .flow .m { text-align: center; font-family: 'DejaVu Sans Mono', Menlo, monospace; }
+  .flow .m b { color: var(--red); }
+  .flow .e { color: #8f5100; }
+</style>
+<style>
+  .sym { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8mm 1.2mm; margin: 1mm 0 0.6mm; }
+  .sym div { display: flex; align-items: center; gap: 1.2mm; font-size: 6.6pt; line-height: 1.2; }
+  .sym svg { flex: 0 0 auto; width: 9mm; height: 6mm; }
+  .arrows { display: grid; grid-template-columns: 15mm 1fr; gap: 0.5mm 2mm; margin: 0.8mm 0 0.6mm; font-size: 6.8pt; align-items: center; }
+  .arrows svg { width: 15mm; height: 3mm; }
+  .cmp td, .cmp th { font-size: 6.7pt; }
+  .good { color: #17724b; font-weight: bold; } .bad { color: #b3261e; font-weight: bold; }
+  .seq { white-space: pre; font-family: 'DejaVu Sans Mono', Menlo, monospace; font-size: 6.6pt; line-height: 1.38; background: var(--code); border-radius: 1mm; padding: 1.2mm 1.6mm; margin: 0.8mm 0; }
+  .seq b { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="page">
+  <header>
+    <div class="course">Introduction to IT Systems<br>for Digital Health Experts</div>
+    <img class="logo" src="hpi-logo.png" alt="Hasso Plattner Institut">
+  </header>
+  <h1>Build and deploy cheat sheet</h1>
+  <p class="sub">Practical 10 | Build, package, deliver (Pillar III, week 2). The RPM teaching system: dashboard, API, PostgreSQL and a generator of synthetic measurements. All patients and values are fictional.</p>
+
+  <div class="cols">
+    <div>
+      <h2><span class="n">01</span>Git: record and share changes</h2>
+      <div class="walk"><div><b>working dir</b>edit, save</div><div class="arr">▶</div><div><b>staging area</b>git add</div><div class="arr">▶</div><div><b>local repo</b>git commit</div><div class="arr">▶</div><div><b>remote</b>git push</div></div>
+      <pre class="cmd">git clone &lt;url&gt; [dir]        <span class="c"># copy with full history (origin)</span>
+git status · git diff [--staged] <span class="c"># what is where, line by line</span>
+git add &lt;file&gt; · git commit -m "US-2: …"
+git log --oneline --graph --all
+git switch -c feature/us-2-trend   <span class="c"># new branch, switch to it</span>
+git merge &lt;branch&gt; · git push · git pull</pre>
+      <p><b>Commit</b>: snapshot of the whole project + author, date, message, parent; named by a hash (<code>01fff5d</code>). <b>Branch</b>: movable pointer to a commit; <b>HEAD</b>: where you work. Commits are local until pushed. Git is a program; GitHub/GitLab host repositories and add pull requests.</p>
+      <h3>Merge conflict</h3>
+      <pre class="cmd">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+&lt;p class="sub"&gt;… synthetic data only · teaching system&lt;/p&gt;
+=======
+&lt;p class="sub"&gt;… Ward 3 telemonitoring · synthetic data&lt;/p&gt;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/exercise/merge-conflict</pre>
+      <p class="note">Only when both branches changed the <b>same lines</b>. Decide (ask the authors), delete the 3 marker lines, <code>git add</code>, <code>git commit</code>; or <code>git merge --abort</code>.</p>
+      <p><b>Pull request</b>: diff + review + automated checks before merging into a protected <code>main</code>. Chain: US-2 → branch → commits “US-2: …” → PR → merge → release 0.2.0 (traceability, IEC 62304).</p>
+
+      <h2><span class="n">02</span>Execution environments</h2>
+      <p>Around the code: <b>configuration</b> (env variables) · <b>libraries</b> (psycopg 3.2.3) · <b>runtime</b> (Python 3.12) · <b>operating system</b>/kernel. Git versions only the code: “works on my machine”.</p>
+      <table class="cmp">
+        <tr><th></th><th>virtual machine</th><th>container</th></tr>
+        <tr><td>contains</td><td>guest OS with own kernel</td><td>app, runtime, libraries; shares host kernel</td></tr>
+        <tr><td>size · start</td><td>GB · seconds to minutes</td><td>MB · about a second</td></tr>
+        <tr><td>use for</td><td>other OS (Windows), strong separation</td><td>packaging apps, microservices, CI</td></tr>
+      </table>
+
+      <h2><span class="n">03</span>When it does not work</h2>
+      <table>
+        <tr><td>port is already allocated</td><td>another program uses the host port: <code>"127.0.0.1:8081:8080"</code></td></tr>
+        <tr><td>required variable … is missing</td><td><code>cp .env.example .env</code> (Compose needs <code>POSTGRES_PASSWORD</code>)</td></tr>
+        <tr><td>container “Exited”</td><td>its main process ended: <code>docker compose logs api</code></td></tr>
+        <tr><td>API cannot reach the DB</td><td>use the service name <code>db</code>, not localhost or an IP</td></tr>
+        <tr><td>push rejected (fetch first)</td><td>the remote has new commits: <code>git pull</code>, resolve, push</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h2><span class="n">04</span>Docker: images and containers</h2>
+      <pre class="cmd">FROM python:3.12-slim          <span class="c"># base image</span>
+WORKDIR /app
+COPY requirements.txt .        <span class="c"># dependencies first …</span>
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .                       <span class="c"># … code last</span>
+EXPOSE 8000                    <span class="c"># documents only</span>
+CMD ["python", "app.py"]</pre>
+      <p><b>Image</b>: read-only layers (FROM, COPY, RUN). <b>Cache</b>: reused until the first instruction whose input changed. <b>Container</b>: running instance + writable layer; a <b>process</b> with namespaces and a cgroup, sharing the host kernel. It stops when its process ends; <code>docker stop</code> sends a signal, kills after 10 s.</p>
+      <p class="note"><b>Reference</b> <code>[registry/]name[:tag]</code>; no tag = <code>latest</code> (a name, not “newest”). Tags can move; a <b>digest</b> <code>@sha256:…</code> never does. SemVer MAJOR.MINOR.PATCH: bug fix 0.2.0 → 0.2.1.</p>
+
+      <h2><span class="n">05</span>Compose: networking, config, volumes</h2>
+      <pre class="cmd">  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://rpm:${…}@<b>db</b>:5432/rpm
+    ports: ["127.0.0.1:8000:8000"]  <span class="c"># addr:host:container</span>
+  db:
+    image: postgres:17
+    volumes: [rpm-db-data:/var/lib/postgresql/data]
+    <span class="c"># no ports: reachable only inside the network</span></pre>
+      <table>
+        <tr><td>Published port</td><td>host port → container port; 127.0.0.1 = only this computer; unpublished = only inside the network</td></tr>
+        <tr><td>Service name</td><td>Docker DNS (127.0.0.11) resolves <code>db</code>, <code>api</code>; inside a container <code>localhost</code> is that container; IPs change</td></tr>
+        <tr><td>Configuration</td><td>outside the image (env, <code>.env</code>): the tested image goes to production</td></tr>
+        <tr><td>Named volume</td><td>survives <code>rm</code> of the container; <code>down -v</code> deletes it; writable layer dies with the container</td></tr>
+      </table>
+      <pre class="cmd">docker compose up -d --build · ps · logs api · down [-v]</pre>
+
+      <h2><span class="n">06</span>Tests and CI/CD</h2>
+      <p><b>Regression</b>: worked, now broken. <b>Unit test</b>: one function; <b>integration test</b>: API + DB over HTTP. <code>heart_rate &gt; 120 and heart_rate &lt; 40</code> is never true: 3 of 10 tests fail; <code>or</code> fixes it.</p>
+      <div class="walk"><div><b>push / PR</b></div><div class="arr">▶</div><div><b>test</b></div><div class="arr">▶</div><div><b>build</b></div><div class="arr">▶</div><div><b>push image</b></div><div class="arr">▶</div><div><b>staging</b></div><div class="arr">▶</div><div><b>prod</b></div></div>
+      <p class="note"><b>CI</b>: build and test every change. <b>Continuous Delivery</b>: every passing change releasable, a person releases (usual for medical software). <b>Continuous Deployment</b>: automatic. <b>Rollback</b>: previous image tag; data changes are harder. Green tests are evidence, not a safety case (clinical evaluation, ISO 14971, MDR).</p>
+      <div class="box"><h4>Never in a repository</h4><p>No patient data, no passwords or tokens. <code>.env</code> is in <code>.gitignore</code>; only <code>.env.example</code> is committed. <code>.gitignore</code> does not clean the past: a committed secret stays in history and every clone, so <b>change it</b>.</p></div>
+    </div>
+  </div>
+</div>
+<footer><span>ITS4DH &nbsp;/&nbsp; Build and deploy &nbsp;/&nbsp; Orhan Konak</span><span>konakion.github.io/its4dh-practicals &nbsp;&nbsp; 1 / 1</span></footer>
+</body>
+</html>

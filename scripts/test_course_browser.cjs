@@ -1,8 +1,9 @@
 /*
  * End-to-end test of the practical lab in a real browser (Playwright + Chromium).
  * Every example and exercise runs in the real browser Linux; nothing is mocked. A session whose
- * steps all have a mode (Practical 09) starts no Linux; its report steps and its message-queue
- * simulation are judged through the page in the same way.
+ * steps all have a mode (Practicals 09 to 12) starts no Linux; its report steps, the message-queue
+ * simulation and the SQL steps (Practical 11, teaching SQL engine) are judged through the page in
+ * the same way.
  *
  *   PREVIEW_URL=http://127.0.0.1:8000/its4dh-practicals/ node scripts/test_course_browser.cjs
  *
@@ -167,6 +168,13 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
       return { text: await feedback(), cls: await page.getAttribute('.feedback', 'class') };
     }
     const undo = cmd => page.evaluate(c => window.practicalLinux.exec(c), cmd);
+    async function sqlRun(text) {
+      await page.click('.turn button.quiet:has-text("Clear")');
+      await page.fill('#sql', text);
+      await page.click('.turn button.run');
+      await page.waitForFunction(() => document.querySelector('.feedback').textContent);
+      return { text: await feedback(), cls: await page.getAttribute('.feedback', 'class') };
+    }
 
     for (const ch of C.chapters) {
       for (const [i, st] of ch.steps.entries()) {
@@ -197,7 +205,8 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
           ok(`${sess.slug} ${id}: ${cases.wrong.length} wrong, ${cases.alts.length} alternative, model solution`);
           continue;
         }
-        const judge = st.mode === 'interleave' ? v => schedule(v) : st.mode === 'queue' ? v => queueRun(v) : v => answer(st, v);
+        const judge = st.mode === 'interleave' ? v => schedule(v) : st.mode === 'queue' ? v => queueRun(v) : st.mode === 'sql' ? v => sqlRun(v) : v => answer(st, v);
+        if (st.mode === 'sql' && st.verify) assert(await page.locator('.sql-schema').count() === 1, `${id}: schema of the teaching database shown`);
         if (st.where === 'codespace') assert(await page.locator('.cs-box .cs-cmd').count() === st.commands.length, `${id}: Codespaces commands shown`);
         for (const [v, expect] of cases.wrong) {
           const r = await judge(v);
@@ -374,6 +383,28 @@ const ok = (msg) => { passed++; console.log('PASS', msg); };
     if (someSched) {
       await go(`#/${someSched.ch.id}/${someSched.j + 1}`);
       await page.screenshot({ path: path.join(OUT, `${sess.slug}-desktop-scheduler.png`), fullPage: true });
+    }
+
+    if (sess.slug === 'practical-11') {
+      // the SQL step: result table, PostgreSQL-like error, Ctrl+Enter, screenshots
+      const sq = C.chapters.find(ch => ch.id === 'join');
+      await go('#/join/2');
+      await page.click('.turn button.quiet:has-text("Clear")');
+      await page.fill('#sql', 'SELECT nam FROM patients;');
+      await page.focus('#sql');
+      await page.keyboard.press('Control+Enter');
+      await page.waitForSelector('pre.sql-err');
+      assert.match(await page.locator('pre.sql-err').innerText(), /column "nam" does not exist/);
+      assert.match(await feedback(), /does not exist/);
+      await page.fill('#sql', CASES['join/left'].model);
+      await page.keyboard.press('Control+Enter');
+      await page.waitForFunction(() => /Karim Haddad/.test(document.querySelector('.sql-out').textContent) && /\bok\b/.test(document.querySelector('.feedback').className));
+      await page.screenshot({ path: path.join(OUT, `${sess.slug}-desktop-sql.png`), fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'SQL step fits at 390 px');
+      await page.screenshot({ path: path.join(OUT, `${sess.slug}-390-sql.png`), fullPage: true });
+      await page.setViewportSize({ width: 1366, height: 900 });
+      ok(`${sess.slug}: SQL step shows result tables and engine errors; Ctrl+Enter runs (${sq.steps.length} steps in ${sq.title})`);
     }
 
     if (!needsLinux) {

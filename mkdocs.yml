@@ -24,4 +24,7 @@ nav:
   - "Practical 07: Web applications & APIs": practical-07.md
   - "Practical 08: Secure web communication": practical-08.md
   - "Practical 09: From requirements to architecture": practical-09.md
+  - "Practical 10: Build, package, deliver": practical-10.md
+  - "Practical 11: Asking the database": practical-11.md
+  - "Practical 12: Scale, operate, extend": practical-12.md
   - About: about.md

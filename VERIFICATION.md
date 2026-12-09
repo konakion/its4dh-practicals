@@ -1,4 +1,46 @@
-# Verification, 8 December 2026
+# Verification, 8 December 2026 (Practicals 10 to 12, Practical 09 updated)
+
+Extension of the lab to all twelve lectures. Practical 09 gets a new chapter 2, *Development
+process: Scrum and user stories*, matching the updated Lecture 9 (accountabilities and events, a user
+story with a Given/When/Then criterion, INVEST, NFR3 in the Definition of Done; the minutes of the
+other chapters were rebalanced to 90 in total, review labels renumbered). New sessions:
+
+- **Practical 10 · Build, package, deliver** (Lecture 10): 6 chapters, 15 report steps on real files
+  of the RPM teaching repository (Dockerfile, compose.yaml, .gitignore, merge-conflict and
+  failing-test branches). The test output quoted (`Ran 10 tests`, `FAILED (failures=3)`, the three
+  failing tests) was re-run today on the branch `exercise/failing-test`; the conflict lines were
+  read from the branch `exercise/merge-conflict`. Git histories and terminal snippets marked
+  illustrative are not recorded runs.
+- **Practical 11 · Asking the database** (Lecture 11): 6 chapters, 18 steps (14 in the new `sql`
+  mode, 4 report steps). Students write SQL that runs in the teaching SQL engine of Lecture 11
+  (`docs/assets/sql-engine.js`, loaded via `engine: sql-engine` in the page's front matter) on a
+  fresh copy of the synthetic database for every run.
+- **Practical 12 · Scale, operate, extend** (Lecture 12): 6 chapters, 14 report steps; the manifest
+  excerpt, audit lines and the `tools/call` answer are taken from the repository and the recorded
+  runs of Lecture 12; capacity numbers, incident and policy are illustrative, as in the lecture.
+
+Engine changes (additive): `sql` mode in `course-app.js` (text area, result tables, errors,
+Ctrl+Enter, schema list; `window.ITS4DH.sqlResults`), optional `engine` script in `theme/main.html`,
+`wide` text fields, wrapping of long lines in line-picking exercises below 640 px (found by the
+390 px test of Practical 10). **Engine fix in the copy of the SQL engine:** `ROUND(…)` returned a
+wrapped number that comparisons did not unwrap, so `HAVING ROUND(AVG(x), 1) > 80` returned 0 rows;
+`num()` now unwraps it. The same code is in the Lecture 11 HTML and was not changed there.
+Cheat sheets: `build-deploy.html`, `databases.html`, `scalable-ai.html` with one-page PDFs
+(10, 11, 12); `system-design.html` and its PDF gained a Scrum section (body font 7.5 → 7.35 pt to
+keep one page).
+
+## Automated results
+
+| Check | Result |
+|---|---|
+| `python3 scripts/check.py` | PASS: twelve ready sessions; engine files present; Practical 11 teaching database 5 patients, 20 measurements (3 flagged, none of P005), 3 alerts (1 open), 7 care-team pairs, 10 documents |
+| `node scripts/test_learning.cjs` (as a normal user) | PASS, all sections. Practical 09: 82 answers; Practical 10: 58; Practical 11: 84 (SQL run in the engine, the shown solution equals the tested model query), 13 SQL examples print exactly what the page shows, key facts recomputed (Karim Haddad, `= NULL` empty, keyword search empty, nearest document, foreign-key error); Practical 12: 54 |
+| `mkdocs build --strict`, `scripts/check_site.py` | PASS: 15 pages, 99 local links and assets; the SQL engine loads before the content of Practical 11 |
+| `node scripts/test_course_browser.cjs` (all sessions) | ALL PASS, 366 checks, Practicals 01 to 12 including the full browser-Linux runs of 01 to 08 after the engine changes; SQL steps typed into the page, engine error and Ctrl+Enter checked |
+| Visual check | Step pages of 09 to 12 at 1280 px and 390 px, all four cheat sheets as PNG and PDF (one A4 page each); overlapping labels in two diagrams fixed |
+| Not tested | Real Git, Docker and Kubernetes inside the lab (Practicals 10 and 12 do not run them); Firefox and Safari |
+
+# Previous verification, 8 December 2026 (Practical 09)
 
 Extension of the lab with Practical 09 (From requirements to architecture), matching Lecture 9
 (Pillar III, week 1) and its in-class exercise: 6 chapters, 18 exercises (17 report steps and one

@@ -15,6 +15,10 @@
  *    share a counter; step.verify(state) judges the final state.
  *  - queue: a deterministic message-queue simulation (producer, broker, consumer) in whole
  *    seconds; the student runs it, step.verify(state) judges the run.
+ *  - sql: the student writes SQL that runs in the teaching SQL engine of Lecture 11
+ *    (assets/sql-engine.js, loaded by pages with `engine: sql-engine`) on a fresh copy of the
+ *    synthetic teaching database; step.verify(results, ctx) judges the list of results
+ *    ({type:'rows', names, rows} | {type:'msg', msg} | {type:'error', msg, detail}).
  * A session whose steps all have a mode needs no Linux at all (Practical 09). Diagrams are
  * static SVG written by the author: example.figure, step.figure and intro.figure.
  * All command output shown for shell steps comes from the Linux VM.
@@ -252,7 +256,7 @@
     run(cfg, actions) { let st = queue.init(cfg); for (const a of actions) st = queue.act(st, a); return st; },
   };
 
-  window.ITS4DH = { evaluate, compare, numberOf, explainError, signature, parseResult, parseNumber, sched, queue };
+  window.ITS4DH = { evaluate, compare, numberOf, explainError, signature, parseResult, parseNumber, sched, queue, sqlResults: sql => { if (!window.ITS4DH_SQL) return null; const r = window.ITS4DH_SQL.SQ.DB(window.ITS4DH_SQL.DATA).run(sql); r.sql = sql; return r; } };
   const lab = document.getElementById('lab');
   if (!document.getElementById('practical') && !lab) return;
   const ROOT = document.body.dataset.root || './';
@@ -605,6 +609,7 @@
     if (step.mode === 'report') renderReport(art, step, kit);
     else if (step.mode === 'interleave') renderInterleave(art, step, kit);
     else if (step.mode === 'queue') renderQueue(art, step, kit);
+    else if (step.mode === 'sql') renderSql(art, step, kit);
     else renderShell(art, ch, step, kit);
     art.append(stepNav);
     main.append(art);
@@ -733,7 +738,7 @@
         readers[f.id] = () => control.value;
         form.append(h('div', { class: 'field' }, h('label', { for: id }, rich(f.label)), help, control));
       } else if (f.type === 'number' || f.type === 'text') {
-        control = h('input', { id, type: 'text', inputmode: f.type === 'number' ? 'decimal' : false, class: 'short', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': help ? id + '-help' : false });
+        control = h('input', { id, type: 'text', inputmode: f.type === 'number' ? 'decimal' : false, class: 'short' + (f.wide ? ' wide' : ''), autocomplete: 'off', spellcheck: 'false', 'aria-describedby': help ? id + '-help' : false });
         readers[f.id] = () => control.value;
         form.append(h('div', { class: 'field inline' }, h('label', { for: id }, rich(f.label)), h('span', { class: 'with-unit' }, control, f.unit ? h('span', { class: 'unit', text: f.unit }) : null), help));
       } else if (f.type === 'select') {
@@ -881,6 +886,65 @@
           : h('p', { class: 'sched-empty', text: 'Nothing has happened yet. Start with Run 10 seconds.' }));
     }
     draw();
+  }
+
+  // ------------------------------------------------------------ SQL exercise (teaching SQL engine, no Linux)
+  // window.ITS4DH_SQL = { SQ, DATA } comes from assets/sql-engine.js. Every Run starts from a
+  // fresh copy of the teaching data, so a step can never break the next one.
+  function sqlResults(sql) {
+    const E = window.ITS4DH_SQL;
+    if (!E) return [{ type: 'error', msg: 'The SQL engine did not load. Reload the page.' }];
+    return E.SQ.DB(E.DATA).run(sql);
+  }
+  function sqlTable(r) {
+    if (r.type === 'error') return h('pre', { class: 'sql-err', text: r.msg + (r.detail ? '\nDETAIL:  ' + r.detail : '') });
+    if (r.type !== 'rows') return h('pre', { class: 'sql-msg', text: r.msg });
+    const E = window.ITS4DH_SQL, fmt = v => E.SQ.fmt(v);
+    const MAX = 25;
+    return h('div', { class: 'sql-result' },
+      h('table', { class: 'sql-table' },
+        h('thead', {}, h('tr', {}, r.names.map(n => h('th', { scope: 'col', text: n })))),
+        h('tbody', {}, r.rows.slice(0, MAX).map(row => h('tr', {}, r.names.map(n => h('td', { class: row[n] == null ? 'null' : typeof row[n] === 'number' ? 'num' : '', text: row[n] == null ? 'NULL' : fmt(row[n]) })))))),
+      h('p', { class: 'sql-count', text: `(${r.rows.length} row${r.rows.length === 1 ? '' : 's'})` + (r.rows.length > MAX ? `, first ${MAX} shown` : '') }));
+  }
+  function renderSql(art, step, kit) {
+    const { feedback, hintButton, hintBox, fb, showFeedback } = kit;
+    const E = window.ITS4DH_SQL;
+    const input = h('textarea', { id: 'sql', class: 'sql-input', rows: String(step.rows || 5), spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', 'aria-describedby': 'task-text sql-keys', placeholder: step.placeholder || 'SELECT …' });
+    if (step.starter) input.value = step.starter;
+    const out = h('div', { class: 'sql-out', 'aria-live': 'polite' });
+    const runButton = h('button', { class: 'button primary run', type: 'button', text: step.checkLabel || 'Run and check' });
+    const clear = h('button', { class: 'button quiet', type: 'button', text: 'Clear' });
+    const schema = E ? h('details', { class: 'sql-schema' }, h('summary', { text: 'Tables of the teaching database' }),
+      h('ul', {}, Object.entries(E.DATA.tables).filter(([n]) => !(step.hideTables || ['queries']).includes(n)).map(([n, t]) =>
+        h('li', {}, h('code', { text: n }), ' ', t.cols.map((c, i) => [i ? ', ' : '', (t.pk || []).includes(c) ? h('strong', { text: c }) : (t.fk && t.fk[c]) ? h('em', { text: c }) : c])))),
+      h('p', { class: 'sql-legend', text: 'bold: primary key · italic: foreign key' })) : null;
+    art.append(h('section', { class: 'turn', 'aria-labelledby': 'turn-h' },
+      h('h2', { id: 'turn-h', class: 'section-title', text: 'Your turn' }),
+      h('p', { class: 'task', id: 'task-text' }, rich(step.task)),
+      step.figure ? figure(step.figure, step.figureCaption, 'task-figure') : null,
+      schema,
+      h('label', { class: 'sql-label', for: 'sql', text: 'Your SQL' }), input,
+      h('div', { class: 'term-actions' }, runButton, hintButton, clear,
+        h('span', { class: 'keys', id: 'sql-keys', text: 'Ctrl+Enter runs. Every run starts from a fresh copy of the teaching data.' })),
+      out, feedback, hintBox,
+      h('p', { class: 'sql-note', text: 'Teaching SQL engine of Lecture 11: a subset of SQL running in your browser on synthetic data. Not PostgreSQL; error messages imitate PostgreSQL.' })));
+    function run() {
+      const sql = input.value.trim();
+      if (!sql) { showFeedback({ ok: false, msg: 'Write a statement first, then run it.' }); return; }
+      const res = sqlResults(sql);
+      res.sql = sql;
+      out.textContent = '';
+      res.forEach(r => out.append(sqlTable(r)));
+      let result;
+      try { result = step.verify(res, ctx) || { ok: false, msg: 'This result could not be checked.' }; }
+      catch (error) { result = { ok: false, msg: 'This result could not be checked: ' + error.message }; }
+      if (result.ok) kit.solved(result, result.save);
+      else { fb.attempts++; showFeedback(result); }
+    }
+    runButton.addEventListener('click', run);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
+    clear.addEventListener('click', () => { input.value = step.starter || ''; out.textContent = ''; feedback.textContent = ''; feedback.className = 'feedback'; input.focus(); });
   }
 
   // ------------------------------------------------------------ small charts (measured values only)

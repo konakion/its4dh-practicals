@@ -2,7 +2,8 @@
  * Content for Practical 09 · From requirements to system architecture (Pillar III, week 1).
  *
  * Rendered by the same engine as Practicals 01 to 08 (course-app.js). Text fields support
- * `code` and **bold**. Follows Lecture 9: requirements, BPMN, UML sequence diagrams,
+ * `code` and **bold**. Follows Lecture 9: requirements, the development process (Scrum, user
+ * stories, acceptance criteria, Definition of Done), BPMN, UML sequence diagrams,
  * architecture (monolith, modular monolith, services, partial failure) and communication
  * (synchronous, asynchronous, message queues).
  *
@@ -229,6 +230,8 @@
     { id: 'log', label: 'The worklist writes an access log entry for every patient record opened.', want: 'NFR3' },
     { id: 'queue', label: 'A queue between API and rule engine absorbs the 7:00 to 8:00 peak.', want: 'NFR1' },
   ];
+  const SCRUM_WHO = [{ v: 'po', t: 'Product Owner' }, { v: 'sm', t: 'Scrum Master' }, { v: 'dev', t: 'Developers' }, { v: 'nurses', t: 'the nurses (stakeholders)' }];
+  const SCRUM_EV = [{ v: 'review', t: 'Sprint Review' }, { v: 'retro', t: 'Sprint Retrospective' }, { v: 'daily', t: 'Daily Scrum' }];
   const IDS = [{ v: 'FR1', t: 'FR1 submit in one session' }, { v: 'FR3', t: 'FR3 list of missing submissions' }, { v: 'NFR1', t: 'NFR1 flags on the worklist by 9:00' }, { v: 'NFR2', t: 'NFR2 nothing confirmed is lost' }, { v: 'NFR3', t: 'NFR3 access only for the programme, logged' }];
   const ELEMENTS = [{ v: 'timer', t: 'timer start event' }, { v: 'task', t: 'task' }, { v: 'mflow', t: 'message flow' }, { v: 'xor', t: 'exclusive gateway' }, { v: 'msgend', t: 'message end event' }, { v: 'and', t: 'parallel gateway' }];
   const NUMS = [{ id: 'n1', want: 'timer' }, { id: 'n2', want: 'task' }, { id: 'n3', want: 'mflow' }, { id: 'n4', want: 'xor' }, { id: 'n5', want: 'msgend' }];
@@ -301,7 +304,7 @@ window.PRACTICAL = {
   host: 'design-lab',
 
   intro: {
-    lead: 'Pillar III starts with design. Example Hospital wants to follow 300 patients after discharge with heart failure: every morning they weigh themselves, measure their blood pressure and answer a short questionnaire on a home tablet. Today you turn that wish into requirements, a process model and a sequence diagram, choose an architecture, and find out what a message queue does and does not guarantee.',
+    lead: 'Pillar III starts with design. Example Hospital wants to follow 300 patients after discharge with heart failure: every morning they weigh themselves, measure their blood pressure and answer a short questionnaire on a home tablet. Today you turn that wish into requirements and user stories for a Scrum team, a process model and a sequence diagram, choose an architecture, and find out what a message queue does and does not guarantee.',
     steps: [
       ['Read', 'a short explanation and one example diagram.'],
       ['Decide', 'in the form: classify, complete a diagram, order messages, run a queue.'],
@@ -316,7 +319,7 @@ window.PRACTICAL = {
     {
       id: 'req',
       title: 'Requirements: what, how well, within which limits',
-      minutes: 14,
+      minutes: 12,
       goal: 'Tell functional and non-functional requirements and constraints apart, turn vague wishes into testable requirements, and trace design decisions back to requirement IDs.',
       steps: [
         {
@@ -411,9 +414,101 @@ window.PRACTICAL = {
 
     // ---------------------------------------------------------------- 2
     {
+      id: 'scrum',
+      title: 'Development process: Scrum and user stories',
+      minutes: 12,
+      goal: 'Assign Scrum’s accountabilities and events, turn a requirement into a user story with a testable acceptance criterion, and place a non-functional requirement.',
+      steps: [
+        {
+          id: 'roles',
+          title: 'Who does what in Scrum?',
+          mode: 'report',
+          learn: [
+            'Requirements change because people learn when they see working software. **Iterative** development repeats short cycles that each end with a usable **increment**. **Scrum** does this in fixed **sprints**. The **Product Owner** orders the **Product Backlog**, the **Developers** decide how to build, the **Scrum Master** makes Scrum work and removes impediments.',
+          ],
+          example: { code: "Sprint (2 weeks)\n  Sprint Planning      why, what and how for this sprint (Sprint Goal)\n  Daily Scrum          15 min: progress toward the Sprint Goal, plan for the next day\n  Sprint Review        team and stakeholders inspect the increment, adapt the backlog\n  Sprint Retrospective the team improves how it works", file: 'the five events of the Scrum Guide (2020); the sprint contains the other four' },
+          task: 'After the first sprint review, the nurses ask: “Show us each patient’s weight trend of the last seven days.” Who or which event handles each point?',
+          fields: [
+            { id: 'r1', type: 'select', label: 'Decides whether the wish enters the Product Backlog and where it is ordered', options: SCRUM_WHO },
+            { id: 'r2', type: 'select', label: 'Decides how the trend is built: query, chart, tests', options: SCRUM_WHO },
+            { id: 'r3', type: 'select', label: 'Notices that the test tablet has been missing for a week and gets it replaced', options: SCRUM_WHO },
+            { id: 'r4', type: 'select', label: 'The event in which the nurses see the finished trend and give feedback', options: SCRUM_EV },
+          ],
+          verify: v => {
+            if (v.r1 !== 'po') return { ok: false, partial: true, msg: v.r1 === 'sm' ? 'The Scrum Master enables Scrum but does not decide about product content.' : 'Stakeholders give input; one person, the Product Owner, orders the backlog so that priorities stay consistent.' };
+            if (v.r2 !== 'dev') return { ok: false, partial: true, msg: 'How to turn a backlog item into a done increment is the Developers’ decision.' };
+            if (v.r3 !== 'sm') return { ok: false, partial: true, msg: 'A missing test device is an impediment. Removing impediments is part of the Scrum Master’s accountability.' };
+            if (v.r4 !== 'review') return { ok: false, partial: true, msg: 'Stakeholders inspect the increment in the Sprint Review. The Retrospective is about how the team works, the Daily Scrum is for the Developers.' };
+            return { ok: true, msg: 'Right. The running sprint stays focused on its Sprint Goal; the new wish normally waits for the next Sprint Planning.' };
+          },
+          hints: ['Product content → Product Owner; how to build → Developers; impediments → Scrum Master.', 'Which event includes the stakeholders?'],
+          solution: 'Product Owner · Developers · Scrum Master · Sprint Review',
+          success: 'Accountabilities assigned.',
+        },
+        {
+          id: 'story',
+          title: 'From requirement to user story',
+          mode: 'report',
+          learn: [
+            'A **user story** says who needs what and why: As a [role], I want [goal], so that [benefit]. It does not replace the requirement ID; it adds the benefit. **Acceptance criteria** make it testable: Given … When … Then …. Good stories follow **INVEST**: independent, negotiable, valuable, estimable, small, testable.',
+            'Non-functional requirements usually go into acceptance criteria or the **Definition of Done**.',
+          ],
+          example: { code: "FR3   The nurse sees patients without a submission by 10:00.\n\nAs a telemonitoring nurse, I want to see who has not submitted today,\nso that I can call them before noon.\n\nGiven a patient without a submission today, when I open the worklist at 10:00,\nthen the patient is listed under “missing”.", file: 'FR3 as a user story with one acceptance criterion (illustrative)' },
+          task: 'Judge three candidates for the backlog of this project.',
+          fields: [
+            { id: 'story', type: 'choice', label: 'Which one is a user story?', options: [
+              { v: 'good', t: 'As a heart-failure nurse, I want the weight trend of the last 7 days, so that I notice fluid retention early.' },
+              { v: 'tech', t: 'As a developer, I want a table weight_history in the database.' },
+              { v: 'vague', t: 'The worklist should be user-friendly.' },
+            ] },
+            { id: 'ac', type: 'choice', label: 'Which acceptance criterion can a test check?', options: [
+              { v: 'gwt', t: 'Given 7 submissions of one patient, when I open her record, then a chart shows all 7 weights in date order.' },
+              { v: 'nice', t: 'The trend is displayed in an attractive way.' },
+              { v: 'fast', t: 'The trend loads fast.' },
+            ] },
+            { id: 'nfr', type: 'choice', label: 'Where does NFR3 (access only for programme staff, logged) belong?', options: [
+              { v: 'dod', t: 'Into the Definition of Done: every new screen writes an access log entry' },
+              { v: 'story', t: 'Into one separate story, built once in sprint 7' },
+              { v: 'later', t: 'Nowhere: security is added after the last sprint' },
+            ] },
+          ],
+          verify: v => {
+            if (v.story !== 'good') return { ok: false, partial: true, msg: v.story === 'tech' ? 'No user benefit is visible: a database table is a task in the Sprint Backlog of a real story.' : 'No role, no goal, no benefit, and nothing to test: a wish, not a story.' };
+            if (v.ac !== 'gwt') return { ok: false, partial: true, msg: '“Attractive” and “fast” cannot fail a test. Given/When/Then with an observable result can.' };
+            if (v.nfr !== 'dod') return { ok: false, partial: true, msg: 'NFR3 concerns every screen that shows patient data. As part of the Definition of Done it is checked for every increment, not once.' };
+            return { ok: true, msg: 'Right. FR3 stays the traceable ID; the story adds who benefits and why; the criterion becomes a test (Week 10); NFR3 holds for every increment.' };
+          },
+          hints: ['Look for role, goal and benefit.', 'Could the criterion fail a test?', 'Does NFR3 concern one screen or all of them?'],
+          solution: 'the weight-trend story · the Given/When/Then criterion · Definition of Done',
+          success: 'Story sharpened.',
+        },
+      ],
+      quiz: [
+        {
+          q: 'The RPM software may be a medical device. What does an agile team still have to produce?',
+          options: [
+            { t: 'Plans, requirements, architecture, risk management and test evidence, updated with every increment', correct: true, why: 'IEC 62304 requires these records but no sequential lifecycle; agile teams produce them incrementally.' },
+            { t: 'Nothing beyond working software: agile values it over documentation', why: 'The manifesto prefers working software, and says the right-hand items still have value; regulation still applies.' },
+            { t: 'Only a final document at the end of the project', why: 'Evidence must grow with the product, including risk management (ISO 14971) and data protection by design (GDPR Art. 25).' },
+          ],
+        },
+        {
+          review: 'Review from chapter 1',
+          q: '“Hosting in the EU only” in this project is …',
+          options: [
+            { t: 'a constraint from the contract', correct: true, why: 'Given, not chosen. It is not a GDPR rule here.' },
+            { t: 'a functional requirement', why: 'It does not describe what the system does.' },
+            { t: 'a user story for the Product Owner to order', why: 'A constraint is not negotiable backlog content.' },
+          ],
+        },
+      ],
+    },
+
+    // ---------------------------------------------------------------- 3
+    {
       id: 'bpmn',
       title: 'The process in BPMN',
-      minutes: 18,
+      minutes: 15,
       goal: 'Read the essential BPMN symbols, complete the starter model of the lecture, predict where a token ends, and find typical modelling mistakes.',
       steps: [
         {
@@ -540,11 +635,11 @@ window.PRACTICAL = {
       ],
     },
 
-    // ---------------------------------------------------------------- 3
+    // ---------------------------------------------------------------- 4
     {
       id: 'uml',
       title: 'Interactions in UML sequence diagrams',
-      minutes: 14,
+      minutes: 12,
       goal: 'Read synchronous, asynchronous and reply messages, put the messages of one submission in a safe order, and complete an alt fragment.',
       steps: [
         {
@@ -644,7 +739,7 @@ window.PRACTICAL = {
           ],
         },
         {
-          review: 'Review from chapter 2',
+          review: 'Review from chapter 3',
           q: 'Which BPMN element corresponds most closely to an `alt` fragment?',
           options: [
             { t: 'An exclusive gateway', correct: true, why: 'Both choose exactly one of several alternatives by a condition.' },
@@ -655,11 +750,11 @@ window.PRACTICAL = {
       ],
     },
 
-    // ---------------------------------------------------------------- 4
+    // ---------------------------------------------------------------- 5
     {
       id: 'arch',
       title: 'Architecture: components and one decision',
-      minutes: 15,
+      minutes: 14,
       goal: 'Give each component one clear responsibility, decide between monolith, modular monolith and services with requirement IDs, and understand what a timeout does and does not tell you.',
       steps: [
         {
@@ -751,7 +846,7 @@ window.PRACTICAL = {
           ],
         },
         {
-          review: 'Review from chapter 3',
+          review: 'Review from chapter 4',
           q: 'Why may the API answer 201 only after the database confirmed the INSERT?',
           options: [
             { t: '201 promises that the data is stored; otherwise a failed INSERT would be confirmed as saved', correct: true, why: 'Order of messages is a reliability decision (NFR2).' },
@@ -762,11 +857,11 @@ window.PRACTICAL = {
       ],
     },
 
-    // ---------------------------------------------------------------- 5
+    // ---------------------------------------------------------------- 6
     {
       id: 'comm',
       title: 'Communication: wait, or send and continue',
-      minutes: 17,
+      minutes: 15,
       goal: 'Choose synchronous or asynchronous communication, compute what a synchronous chain does to availability, run a message queue through a morning, and name what a queue does not guarantee.',
       steps: [
         {
@@ -877,7 +972,7 @@ window.PRACTICAL = {
           ],
         },
         {
-          review: 'Review from chapter 4',
+          review: 'Review from chapter 5',
           q: 'Why is a timeout harder to handle over a network than a failed function call in one process?',
           options: [
             { t: 'The caller cannot tell whether the request was carried out', correct: true, why: 'Lost request, crashed server and lost reply look the same: partial failure.' },
@@ -888,11 +983,11 @@ window.PRACTICAL = {
       ],
     },
 
-    // ---------------------------------------------------------------- 6
+    // ---------------------------------------------------------------- 7
     {
       id: 'review',
       title: 'Design review: one requirement, every view',
-      minutes: 12,
+      minutes: 10,
       goal: 'Follow NFR2 through requirements, BPMN, sequence diagram, components and communication, the way an architect reviews a design.',
       steps: [
         {
@@ -913,10 +1008,10 @@ window.PRACTICAL = {
           ],
           verify: v => {
             if (v.bpmn !== 'repeat') return { ok: false, partial: true, msg: 'In the process, NFR2 means: no path ends without anybody noticing. The explicit “Ask to repeat” path does that.' };
-            if (v.seq !== 'after') return { ok: false, partial: true, msg: 'Chapter 3: 201 is a promise. It must come after the database confirmed.' };
-            if (v.comp !== 'buffer') return { ok: false, partial: true, msg: 'Chapter 4: when the network fails, only the tablet still has the data. It must keep it until the 201 arrives.' };
-            if (v.comm === 'async') return { ok: false, partial: true, msg: 'Chapter 5: asynchrony alone guarantees nothing.' };
-            if (v.comm !== 'durable') return { ok: false, partial: true, msg: 'Making everything synchronous would chain the availabilities again (chapter 5) and still not close the gap between database and queue.' };
+            if (v.seq !== 'after') return { ok: false, partial: true, msg: 'Chapter 4: 201 is a promise. It must come after the database confirmed.' };
+            if (v.comp !== 'buffer') return { ok: false, partial: true, msg: 'Chapter 5: when the network fails, only the tablet still has the data. It must keep it until the 201 arrives.' };
+            if (v.comm === 'async') return { ok: false, partial: true, msg: 'Chapter 6: asynchrony alone guarantees nothing.' };
+            if (v.comm !== 'durable') return { ok: false, partial: true, msg: 'Making everything synchronous would chain the availabilities again (chapter 6) and still not close the gap between database and queue.' };
             return { ok: true, msg: 'NFR2 is carried by every view: a process path, a message order, a component responsibility and a communication property. Where a view could not answer, for example the hand-over from database to queue, you know what Week 11 has to solve.' };
           },
           hints: ['Go back through chapters 2 to 5: each one had a step about not losing data.', 'In communication, asynchrony alone is not enough.'],
@@ -934,7 +1029,7 @@ window.PRACTICAL = {
           ],
         },
         {
-          review: 'Review from chapter 5',
+          review: 'Review from chapter 6',
           q: 'Which statement about a durable, monitored queue is right?',
           options: [
             { t: 'It keeps events through restarts, but an event can still be lost before it reaches the queue, and duplicates are possible', correct: true, why: 'Reliability is a property of the whole chain. The gap and duplicates are Week 11 topics.' },
@@ -951,6 +1046,9 @@ window.PRACTICAL = {
     ['Non-functional requirement', 'how well: performance, availability, security; measurable and testable'],
     ['Constraint', 'given, not chosen: law, contract (EU hosting here), existing systems'],
     ['Traceability', 'every design element points to a requirement ID, every requirement to a test'],
+    ['Scrum', 'sprints; Product Owner orders the backlog, Developers decide how, Scrum Master enables'],
+    ['User story, acceptance criterion', 'As a … I want … so that …; Given/When/Then makes it testable'],
+    ['Definition of Done', 'quality every increment meets; the place for NFRs such as access logging'],
     ['BPMN pool / lane', 'participant / role inside a participant; message flows only between pools'],
     ['Exclusive / parallel gateway', '× exactly one path · + all paths, the join waits for all'],
     ['Sequence diagram', 'lifelines, time downwards; filled head sync, open head async, dashed reply; alt = alternatives'],
@@ -963,10 +1061,11 @@ window.PRACTICAL = {
 
   done: {
     plain: true,
-    lead: 'You classified and sharpened requirements and traced decisions to their IDs, completed and tested a BPMN model, read and ordered a sequence diagram, chose an architecture for a small team, saw what a timeout hides, computed the cost of a synchronous chain, ran a queue through a morning, and reviewed one requirement through every view.',
+    lead: 'You classified and sharpened requirements and traced decisions to their IDs, assigned Scrum’s accountabilities and wrote a testable user story, completed and tested a BPMN model, read and ordered a sequence diagram, chose an architecture for a small team, saw what a timeout hides, computed the cost of a synchronous chain, ran a queue through a morning, and reviewed one requirement through every view.',
     columns: ['Concept', 'In one line'],
     recap: [
       '**Requirements** first: functional, non-functional and constraints, measurable and with IDs. EU-only hosting was a contract here, not a GDPR rule.',
+      '**Scrum** turns requirements into user stories with testable acceptance criteria, built in short sprints; NFRs live in the Definition of Done. Regulation and risk management stay in every sprint.',
       '**BPMN** models the work: pools and lanes, events, tasks, exclusive and parallel gateways, sequence and message flows. Every path ends.',
       '**UML sequence diagrams** model the messages: 201 only after the database confirmed; alt for alternatives.',
       '**Architecture**: one responsibility per component, low coupling. A modular monolith with a queue was a reasonable choice for this team, to be confirmed by tests.',

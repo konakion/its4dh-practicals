@@ -33,6 +33,16 @@ module.exports = {
     alts: [],
     model: { buffer: 'NFR2', missing: 'FR3', log: 'NFR3', queue: 'NFR1' },
   },
+  'scrum/roles': {
+    wrong: [[{ r1: 'sm', r2: 'dev', r3: 'sm', r4: 'review' }, /does not decide/], [{ r1: 'nurses', r2: 'dev', r3: 'sm', r4: 'review' }, /one person, the Product Owner/], [{ r1: 'po', r2: 'dev', r3: 'sm', r4: 'retro' }, /Sprint Review/]],
+    alts: [],
+    model: { r1: 'po', r2: 'dev', r3: 'sm', r4: 'review' },
+  },
+  'scrum/story': {
+    wrong: [[{ story: 'tech', ac: 'gwt', nfr: 'dod' }, /No user benefit/], [{ story: 'good', ac: 'fast', nfr: 'dod' }, /cannot fail a test/], [{ story: 'good', ac: 'gwt', nfr: 'story' }, /every increment/]],
+    alts: [],
+    model: { story: 'good', ac: 'gwt', nfr: 'dod' },
+  },
   'bpmn/symbols': {
     wrong: [[{ n1: 'timer', n2: 'task', n3: 'xor', n4: 'xor', n5: 'msgend' }, /message flow/], [{ n1: 'timer', n2: 'task', n3: 'mflow', n4: 'and', n5: 'msgend' }, /exclusive gateway/]],
     alts: [],

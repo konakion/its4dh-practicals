@@ -1,4 +1,5 @@
 """Validate the generated site/: local links, assets and the GitHub Pages base path."""
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
@@ -47,4 +48,8 @@ for slug in practicals:
     page = (ROOT / slug / 'index.html').read_text()
     for script in ['practicals.js', 'linux-session.js', f'{slug}.js', 'course-app.js']:
         assert f'../assets/{script}' in page, (slug, script)
+    md = (ROOT.parent / 'docs' / f'{slug}.md').read_text()
+    engine = re.search(r'^engine:\s*(\S+)', md, re.M)
+    if engine:  # the engine is loaded before the content file (Practical 11: the SQL engine)
+        assert page.index(f'../assets/{engine.group(1)}.js') < page.index(f'../assets/{slug}.js'), (slug, engine.group(1))
 print(f'PASS: {len(pages)} pages ({", ".join(practicals)}), {count} local links and assets, all relative to the base path')

@@ -17,6 +17,9 @@ Public site: https://konakion.github.io/its4dh-practicals/
 | Practical 07 | Web applications & APIs | ready |
 | Practical 08 | Secure web communication | ready |
 | Practical 09 | From requirements to architecture | ready |
+| Practical 10 | Build, package, deliver: Git, Docker, Compose, CI/CD | ready |
+| Practical 11 | Asking the database: SQL, transactions, vector search | ready |
+| Practical 12 | Scale, operate, extend: cloud, Kubernetes, observability, IAM, AI and MCP | ready |
 
 ## How it works
 
@@ -26,6 +29,7 @@ Public site: https://konakion.github.io/its4dh-practicals/
 | Content of one session (chapters, exercises, checks, quizzes) | `docs/assets/practical-NN.js` |
 | One page per session | `docs/practical-NN.md` (front matter `practical: practical-NN`) |
 | Engine for all sessions (navigation, checking, quizzes, progress, charts) | `docs/assets/course-app.js` |
+| Teaching SQL engine of Lecture 11 with its synthetic database (Practical 11) | `docs/assets/sql-engine.js` |
 | Linux session API (main thread) | `docs/assets/linux-session.js` |
 | Linux in a Web Worker (v86 + Linux 6.8 + BusyBox) | `docs/assets/shell-worker.js`, `docs/assets/linux/` |
 | Files copied into the student's home folder | `docs/assets/fixtures/` (byte copies of `data/`) |
@@ -50,6 +54,11 @@ attempts, and feedback that explains the result.
   one step (`save`) are available to later steps (`ctx.saved('chapter/step')`) and to `chart()`.
 - *interleave*: a deterministic "you are the scheduler" exercise with two threads, a shared counter
   and an optional lock.
+- *sql*: the student writes SQL in a text area; it runs in the teaching SQL engine of Lecture 11
+  (`sql-engine.js`) on a fresh copy of the synthetic database for every run, the page shows the
+  result tables or a PostgreSQL-like error, and `verify(results, ctx)` judges the results (the SQL
+  text is in `results.sql`). The page loads the engine because its front matter says
+  `engine: sql-engine`. The engine is a small interpreter of a SQL subset, not PostgreSQL.
 
 **Charts.** `chart(saved, ctx)` returns `bars`, `timeline` or `gantt` (one row per job, several
 time slices per row, used for the schedules of Practical 03).
@@ -154,6 +163,40 @@ requirement IDs, and see what a timeout hides; choose sync or async for six conn
 chain availability (98.41 % versus 99.40 %, with the assumptions), run a message queue through a
 morning (peak, durable restart, empty queue), name what a durable queue still does not guarantee,
 and review NFR2 through all views. Rule R1 and all numbers are invented teaching values.
+Since the update of Lecture 9 it also has a chapter on the development process: Scrum's
+accountabilities and events (who orders the backlog, who decides how, which event shows the
+increment to the nurses), a user story with a testable Given/When/Then criterion, INVEST, and NFR3
+in the Definition of Done.
+
+**Practical 10** follows Lecture 10 (Git, execution environments, Docker, Compose, testing and
+CI/CD). It needs no Linux; every step is a report step on real files of the RPM teaching repository
+(Dockerfile, compose.yaml, .gitignore, the failing-test branch with its recorded output). Students
+follow a change through the three Git areas and the remote, read a branch graph, resolve the
+repository's merge conflict line by line, react to a committed password, trace US-2 from backlog
+item to release, name the environment layer behind five failures, choose VM or container, predict
+the Dockerfile's layer cache, pick tags and digests, explain a container as a process, write a port
+mapping on 127.0.0.1, use service names instead of localhost or IPs, predict which data survive,
+read the 7-of-10 test run and order a CI/CD pipeline. Running the real repository is the lecture's
+own practical on the students' laptops.
+
+**Practical 11** follows Lecture 11 and runs real SQL in the browser (`sql` mode) on the lecture's
+synthetic teaching database (patients, clinicians, care_team, measurements, alerts, documents with
+8-dimensional embeddings). Students name anomalies and keys, then write SELECT/WHERE/ORDER BY/LIMIT,
+IS NULL (and see `= NULL` return nothing), JOIN, LEFT JOIN (who sent nothing), a two-join n:m query
+(K. Okafor's patients), GROUP BY/HAVING and a grouped join; INSERT that the foreign key refuses,
+BEGIN/DELETE/ROLLBACK, an idempotent conditional UPDATE run twice (UPDATE 1, UPDATE 0), a lost
+update, keyword search that finds nothing and vector search that finds the right text, and the
+limits of nearest neighbours. Each SQL answer is compared with a model query on the same data; the
+feedback names missing conditions, wrong columns, wrong order or the engine's error.
+
+**Practical 12** follows Lecture 12 (cloud, scalability, Kubernetes, observability, identity and
+access, RAG, tool calling, MCP). It needs no Linux; every step is a report step. Students split PaaS
+duties, calculate instances (150 requests/s at 60 per instance: 3, and 4 with one spare) and 99.9 %
+as hours, tell restart from replacement, read the API manifest of the repository (replicas,
+maxSurge, probes), predict a stalled rollout, match metrics, logs and traces, solve the slow-worklist
+incident (92 % in the database span, missing index), fill six cells of the permission matrix, read
+real audit lines and a real `tools/call` answer of the MCP teaching server, and choose safeguards
+against prompt injection. The scaling numbers and the incident are illustrative, as in the lecture.
 
 **Practical 02 in Codespaces.** `python3 p02.py check TASK` (in `labs/practical-02`) runs the
 student's program, measures it, inspects the code with `ast` and prints specific feedback. On
@@ -221,7 +264,10 @@ GitHub Pages and only runs when started manually.
    automatically. Run all checks above and look at the screenshots.
 
 No engine or template changes are needed for a new session. A session whose steps all have a `mode`
-(`report`, `interleave`, `queue`) starts no Linux and needs no `files` (Practical 09). Diagrams:
+(`report`, `interleave`, `queue`, `sql`) starts no Linux and needs no `files` (Practicals 09 to 12).
+A page can load an extra script before its content with `engine: <name>` in its front matter
+(`docs/assets/<name>.js`; Practical 11 uses `engine: sql-engine`). A text field with `wide: true`
+is shown wider (for values such as a port mapping). Diagrams:
 `example.figure`, `step.figure` (shown under the task) and `intro.figure` (instead of the terminal
 on the welcome page) take a static SVG string written by the author. The `queue` mode simulates a
 producer, a broker and a consumer in whole seconds (`step.queue: { rate, speed, cap, speeds }`);
@@ -246,6 +292,10 @@ producer, a broker and a consumer in whole seconds (`step.queue: { rate, speed, 
   multiprocessing speedups depend on the number of cores of the Codespace.
 - Boot downloads about 12 MB once and takes a few seconds; tested in Chromium. Firefox, Safari and
   older phones should be checked before the session.
+- The SQL engine of Practical 11 is a teaching interpreter of a SQL subset (the one used in
+  Lecture 11), not PostgreSQL: no indexes, no EXPLAIN, no concurrency between sessions. Its error
+  messages imitate PostgreSQL. Practicals 10 and 12 do not run Git, Docker or Kubernetes; they
+  work with recorded files and outputs, and the lecture practicals run the real tools.
 - Checks are formative self-assessment in the student's own browser, not tamper-proof grading.
   Progress is stored in `localStorage` only.
 - The Linux image (`buildroot-bzimage68.bin`) is the unchanged image from the v86 project; see

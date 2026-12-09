@@ -13,6 +13,10 @@
  *    The shell steps of Practical 02 need BusyBox job control and process tools, so they are
  *    tested in the real browser Linux only (test_course_browser.cjs).
  *
+ * 5. Practicals 09 to 12 need no Linux: every answer (report fields, queue actions, SQL) goes
+ *    through the page's own verify(); for Practical 11 every SQL example and model query runs in
+ *    the teaching SQL engine and must print exactly what the page shows.
+ *
  * Needs Linux (GNU coreutils/grep) and python3. Run it as a normal user, not as root.
  */
 const fs = require('node:fs');
@@ -32,7 +36,11 @@ function load(slug) {
   const sandbox = { window, document: { getElementById: () => null, currentScript: { src: 'http://x/assets/a.js' } }, localStorage: { getItem: () => null, setItem() {} }, console, TextEncoder };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(ASSETS, 'practicals.js'), 'utf8'), sandbox);
-  if (slug) vm.runInContext(fs.readFileSync(path.join(ASSETS, slug + '.js'), 'utf8'), sandbox);
+  if (slug) {
+    const engine = (fs.readFileSync(path.join(ROOT, 'docs', slug + '.md'), 'utf8').match(/^engine:\s*(\S+)/m) || [])[1];
+    if (engine) vm.runInContext(fs.readFileSync(path.join(ASSETS, engine + '.js'), 'utf8'), sandbox);
+    vm.runInContext(fs.readFileSync(path.join(ASSETS, slug + '.js'), 'utf8'), sandbox);
+  }
   vm.runInContext(fs.readFileSync(path.join(ASSETS, 'course-app.js'), 'utf8'), sandbox);
   return window;
 }
@@ -147,7 +155,8 @@ for (const sess of READY) {
         if (st.check.state) for (const code of (st.check.state.match(/echo ([A-Z0-9_]+)/g) || []).map(s => s.slice(5)))
           assert(code === 'OK' || (st.reasons && st.reasons[code]), `${id}: feedback for ${code}`);
       } else {
-        assert(st.example.cmd || st.example.code, `${id}: example`);
+        assert(st.example.cmd || st.example.code || st.example.figure, `${id}: example`);
+        if (st.mode === 'sql') assert(window.ITS4DH_SQL, `${id}: the page loads the SQL engine (engine: sql-engine)`);
         assert.equal(typeof st.verify, 'function', `${id}: verify()`);
         assert(CASES[id].wrong.length && CASES[id].model, `${id}: wrong cases and a model answer`);
         if (st.mode === 'report') assert(st.fields.length && st.fields.every(f => f.id && f.label && f.type), `${id}: fields`);
@@ -665,5 +674,62 @@ if (READY.some(s => s.slug === 'practical-09')) {
   assert.equal(Math.round(0.999 * 0.995 * 0.990 * 10000) / 100, 98.41);
   assert.equal(Math.round(0.999 * 0.995 * 10000) / 100, 99.4);
   console.log(`PASS 11 practical-09: ${answers} answers through the page's verify() (wrong answers explained), no Linux and no course files; queue simulation and availabilities recomputed`);
+}
+for (const slug of ['practical-10', 'practical-11', 'practical-12']) {
+  if (!READY.some(s => s.slug === slug)) continue;
+  // No Linux: report steps (answers as fields) and, in Practical 11, SQL steps that run in the
+  // teaching SQL engine of Lecture 11 on a fresh copy of the data for every run.
+  const CASES = require(`./cases/${slug}.cjs`);
+  const window = load(slug);
+  const { parseResult, parseNumber } = window.ITS4DH;
+  const C = window.PRACTICAL;
+  const ctx = { saved: () => null, parse: parseResult, number: parseNumber };
+  assert(C.chapters.every(ch => ch.steps.every(st => st.mode)), `${slug}: every step has a mode, so no Linux is started`);
+  assert(!C.files, `${slug}: no course files`);
+  let answers = 0, sql = 0;
+  for (const ch of C.chapters) for (const st of ch.steps) {
+    const id = `${ch.id}/${st.id}`, cases = CASES[id];
+    assert(cases, `${id}: no test cases`);
+    const judge = st.mode === 'sql' ? v => st.verify(window.ITS4DH.sqlResults(v), ctx) : v => st.verify(v, ctx);
+    if (st.mode === 'sql') sql++;
+    for (const [v, re] of cases.wrong) {
+      const r = judge(v);
+      assert(!r.ok, `${id}: wrong answer accepted: ${JSON.stringify(v)}`);
+      assert.match([].concat(r.msg).join(' '), re, `${id}: feedback for ${JSON.stringify(v)}`);
+      answers++;
+    }
+    for (const v of cases.alts.concat([cases.model])) {
+      const r = judge(v);
+      assert(r.ok, `${id}: correct answer rejected: ${JSON.stringify(v)}: ${r.msg}`);
+      answers++;
+    }
+    if (st.mode === 'sql') assert.equal(norm(st.solution), norm(cases.model), `${id}: the solution shown is the tested model query`);
+    if (st.mode === 'report') for (const f of st.fields) if (f.options) {
+      const vals = f.options.map(o => o.v);
+      for (const x of [].concat(cases.model[f.id])) assert(vals.includes(x), `${id}: model value ${x} is an option of ${f.id}`);
+    }
+  }
+  let examples = 0;
+  if (slug === 'practical-11') {
+    // every example query prints exactly what the page shows (whitespace and line breaks aside)
+    const { SQ, DATA } = window.ITS4DH_SQL;
+    const flat = t => t.replace(/\s+/g, ' ').trim();
+    for (const ch of C.chapters) for (const st of ch.steps) {
+      const code = st.example && st.example.code;
+      if (!code || !/^(SELECT|INSERT|UPDATE|DELETE)/.test(code)) continue;
+      const [query, ...shown] = code.split('\n\n');
+      const out = SQ.DB(DATA).run(query).map(r => r.type === 'rows' ? SQ.table(r) : r.msg + (r.detail ? ' ' + r.detail : '')).join('\n');
+      assert.equal(flat(out), flat(shown.join('\n\n')), `${ch.id}/${st.id}: example output`);
+      examples++;
+    }
+    // the key facts of the feedback, recomputed in the engine
+    const q = s => SQ.DB(DATA).run(s);
+    assert.equal(q("SELECT name FROM patients p LEFT JOIN measurements m ON m.patient_id = p.patient_id WHERE m.measurement_id IS NULL")[0].rows[0].name, 'Karim Haddad');
+    assert.equal(q("SELECT alert_id FROM alerts WHERE acknowledged_by = NULL")[0].rows.length, 0);
+    assert.equal(q("SELECT title FROM documents WHERE body ILIKE '%heart attack%'")[0].rows.length, 0);
+    assert.equal(q("SELECT d.title FROM documents d, queries q WHERE q.query_text = 'heart attack' ORDER BY cosine_distance(d.embedding, q.embedding) LIMIT 1")[0].rows[0].title, 'Myocardial infarction: warning signs');
+    assert.match(q("INSERT INTO measurements (measurement_id, patient_id, heart_rate, measured_at, flagged) VALUES (21, 'P009', 75, '2026-12-08 13:00', false)")[0].msg, /foreign key/);
+  }
+  console.log(`PASS 12 ${slug}: ${answers} answers through the page's verify() (wrong answers explained), ${sql} SQL steps, no Linux and no course files` + (examples ? `; ${examples} SQL examples print exactly what the page shows` : ''));
 }
 console.log('PASS: all learning tests');
